@@ -1,0 +1,75 @@
+
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-dark: #031716;
+    --color-dark-secondary: #032F30;
+    --color-primary: #0A7075;
+    --color-primary-light: #0C969C;
+    --color-accent: #6BA3BE;
+    --color-text-muted: #274D60;
+}
+
+:root {
+    --bg-main: #F4F8F8;
+    --bg-card: #FFFFFF;
+    --text-main: #183B3B;
+    --text-muted: #668080;
+    --border-color: #E1EBEA;
+    --primary: #0A7075;
+    --primary-light: #0C969C;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    margin: 0;
+}
+
+button,
+a {
+    transition: all 0.2s ease;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    color: white;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-light);
+}
+
+.card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 15px rgba(3, 47, 48, 0.04);
+}
+
+.form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: white;
+    outline: none;
+}
+
+.form-input:focus {
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(12, 150, 156, 0.12);
+}

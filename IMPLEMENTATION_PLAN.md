@@ -24,58 +24,47 @@
 
 ## 2. Rencana Fase Implementasi
 
-### Fase 1: Audit Project & Perlindungan Data
+### Fase 1: Audit Project & Perlindungan Data — **SELESAI**
 - Backup `database/database.sqlite` ke `database/database.sqlite.backup`.
 - Buat branch Git `feature/lost-found-v2`.
 - Pasang `laravel/sanctum` dan aktifkan API routing.
 - Susun `IMPLEMENTATION_PLAN.md`.
 
-### Fase 2: PostgreSQL, Migration, Enum, Model & Relasi
+### Fase 2: PostgreSQL, Migration, Enum, Model & Relasi — **SELESAI**
 - Perbarui `.env`, `.env.example`, dan `phpunit.xml` untuk PostgreSQL (`lost_found_kampus` & `lost_found_kampus_test`).
 - Buat PHP Backed Enums di `app/Enums/`: `UserRole`, `AccountStatus`, `ItemType`, `VerificationStatus`, `ItemLifecycleStatus`, `ClaimStatus`.
-- Perbarui/buat migration PostgreSQL-compatible dengan foreign key aman (`restrictOnDelete` / `nullOnDelete` untuk riwayat transaksi, `cascadeOnDelete` untuk lampiran anak), index, dan unique constraint:
-  - `users`, `categories`, `locations`, `storage_locations`, `items`, `item_images`, `claims`, `claim_evidences`, `handovers`, `notifications`, `activity_logs`, `personal_access_tokens`.
+- Perbarui/buat 15 migration PostgreSQL-compatible dengan foreign key aman (`restrictOnDelete` / `nullOnDelete` untuk riwayat transaksi, `cascadeOnDelete` untuk lampiran anak), index, dan unique constraint.
 - Lengkapi Model, `$fillable`, casts enum, relasi, local scopes, serta Factory.
 
-### Fase 3: Autentikasi, Tiga Role, Middleware, Policy & Keamanan
+### Fase 3: Autentikasi, Tiga Role, Middleware, Policy & Keamanan — **SELESAI**
 - Implementasikan `EnsureAccountIsActive` (`active`) dan `RoleMiddleware` (`role`).
-- Buat Policies (`ItemPolicy`, `ClaimPolicy`, `HandoverPolicy`, `UserPolicy`) & daftarkan di `AppServiceProvider`.
+- Buat Policies (`ItemPolicy`, `ClaimPolicy`, `UserPolicy`) & daftarkan di `AppServiceProvider`.
 - Konfigurasikan rate limiter (`login`, `api`, `claims`).
 - Perbarui alur registrasi (`status = pending`, `role = user`), login (cek status akun + regenerasi session), halaman status akun (`/account-status`), profil & ganti password.
 
-### Fase 4: Alur Bisnis Inti (Service Layer & Web Controllers)
-- Buat Service classes di `app/Services/`:
-  - `ActivityLogService`: pencatatan audit log terpusat.
-  - `FileStorageService`: upload foto barang (`public`) & bukti klaim (`local`/private) serta download aman.
-  - `ItemService`: pelaporan hilang/temuan, edit/batal sesuai aturan status, verifikasi Satpam, penerimaan fisik + kode inventaris.
-  - `ClaimService`: pengajuan klaim, validasi kepemilikan & duplikasi, review Satpam dengan `DB::transaction` + `lockForUpdate()`, penolakan otomatis klaim pesaing, pembatalan klaim disetujui.
-  - `HandoverService`: pencatatan serah terima oleh Satpam, konfirmasi penerimaan oleh pemilik, serta pencatatan sengketa/kendala.
-  - `AccountService`: verifikasi akun user oleh Admin, aktivasi/nonaktivasi akun (mencegah nonaktif Admin terakhir), pencabutan session & token API.
+### Fase 4: Alur Bisnis Inti (Service Layer & Web Controllers) — **SELESAI**
+- Buat Service classes di `app/Services/` (`ActivityLogService`, `FileStorageService`, `AccountService`, `ItemService`, `ClaimService`, `HandoverService`).
 - Buat Form Requests di `app/Http/Requests/` dan Controller terpisah per domain (`User/`, `Satpam/`, `Admin/`).
 
-### Fase 5: Manajemen Admin & Sistem Notifikasi
-- Buat Notification classes di `app/Notifications/` menggunakan channel `database`.
-- Implementasikan fitur Admin: dashboard statistik aktual + distribusi kategori + tren laporan, verifikasi user baru, kelola user & satpam, CRUD kategori, CRUD lokasi kampus, CRUD lokasi penyimpanan/pos Satpam, monitoring laporan/klaim/serah terima/aktivitas Satpam, audit log, filter periode, dan ekspor CSV.
-- Implementasikan halaman notifikasi untuk seluruh role (unread badge, mark as read, mark all as read, link aman).
+### Fase 5: Manajemen Admin & Sistem Notifikasi — **SELESAI**
+- Buat 10 Notification classes di `app/Notifications/` menggunakan channel `database`.
+- Implementasikan fitur Admin: dashboard statistik aktual + distribusi kategori + tren 14 hari, verifikasi user baru, kelola user & satpam, CRUD kategori/lokasi/pos penyimpanan, monitoring, audit log, filter periode, dan ekspor CSV.
+- Implementasikan halaman notifikasi untuk seluruh role.
 
-### Fase 6: Redesign UI/UX Menyeluruh dengan Tailwind CSS v4
-- Design system `#2563EB`, `#0F172A`, `#F8FAFC`, `#FFFFFF`, `#E2E8F0` dengan font `Inter`.
-- Layout master (`layouts/public.blade.php`, `layouts/app.blade.php`), komponen Blade reusable (`badge`, `alert`, `stat-card`, `empty-state`, `status-timeline`, `breadcrumbs`, `confirm-modal`), serta halaman error `403`, `404`, `419`, `500`.
-- Landing page informatif dengan statistik aktual database, pencarian berfungsi, barang terbaru terverifikasi, cara kerja 4 langkah, dan footer.
-- Redesign seluruh halaman User, Satpam, Admin, dan Auth agar responsif (360px–1440px), aksesibel, dan bebas tombol palsu.
+### Fase 6: Redesign UI/UX Menyeluruh dengan Tailwind CSS v4 — **SELESAI**
+- Design system `#2563EB`, `#0F172A`, `#F8FAFC`, `#FFFFFF`, `#E2E8F0` dengan Tailwind CSS v4.
+- Layout master (`layouts/public.blade.php`, `layouts/app.blade.php`), komponen Blade reusable, serta halaman error `403`, `404`, `419`, `500`.
+- Landing page informatif + seluruh halaman User, Satpam, Admin, dan Auth responsif dan ter-build via `npm run build`.
 
-### Fase 7: REST API dengan Laravel Sanctum
-- Implementasikan `routes/api.php`, API Controllers di `app/Http/Controllers/Api/`, API Resources di `app/Http/Resources/`, dan endpoint seluruh spesifikasi.
+### Fase 7: REST API dengan Laravel Sanctum — **SELESAI**
+- Implementasikan `routes/api.php`, API Controllers di `app/Http/Controllers/Api/`, dan API Resources di `app/Http/Resources/`.
 
-### Fase 8: Seeder & Data Demonstrasi Realistis
-- Sediakan Admin (`admin@lostfound.test` / `Admin12345!`), 2 Satpam (`satpam@lostfound.test` / `Satpam12345!`, dll.), User aktif (`user@lostfound.test` / `User12345!`), User pending, kategori, lokasi kampus, pos penyimpanan, seluruh variasi status barang, klaim, serah terima, notifikasi, dan activity log yang konsisten.
+### Fase 8: Seeder & Data Demonstrasi Realistis — **SELESAI**
+- `UserSeeder`, `CategorySeeder`, `LocationSeeder`, `StorageLocationSeeder`, dan `DemoWorkflowSeeder` berjalan konsisten.
 
-### Fase 9: Testing & Quality Assurance
-- Buat Feature & Unit Tests komprehensif mencakup Authentication, Authorization, Reporting, Storage, Claims (termasuk race/duplikasi), Handover, Admin protection, dan REST API.
-- Jalankan `composer validate`, `php artisan about`, `php artisan route:list`, `php artisan test`, `npm run build`, `./vendor/bin/pint --test`.
-- Uji UI/UX end-to-end melalui HTTP/browser checks jika tersedia.
+### Fase 9: Testing & Quality Assurance — **SELESAI (Dengan Catatan Lingkungan PostgreSQL)**
+- 25 Pest tests (177 assertions) lulus pada SQLite `:memory:`, `composer validate` lulus, `./vendor/bin/pint --test` lulus, `npm run build` lulus.
+- Eksekusi langsung ke PostgreSQL server tertunda karena server PostgreSQL belum terpasang di mesin host macOS Monterey Intel (`Connection refused` pada port 5432; panduan instalasi tersedia di `README.md`).
 
-### Fase 10: Dokumentasi Lengkap & Finalisasi Git
-- Perbarui `README.md` berbahasa Indonesia lengkap (termasuk panduan instalasi PostgreSQL di macOS Monterey Intel).
-- Buat `docs/ERD.md`, `docs/USE_CASE.md`, `docs/BUSINESS_FLOW.md`, `docs/API_DOCUMENTATION.md`, `docs/DEMO_GUIDE.md`, `docs/TEST_REPORT.md`, `docs/POSTMAN_COLLECTION.json`.
-- Pastikan seluruh perubahan ter-commit rapi per fase di branch `feature/lost-found-v2`.
+### Fase 10: Dokumentasi Lengkap & Finalisasi Git — **SELESAI**
+- `README.md` berbahasa Indonesia lengkap + `docs/ERD.md`, `docs/USE_CASE.md`, `docs/BUSINESS_FLOW.md`, `docs/API_DOCUMENTATION.md`, `docs/DEMO_GUIDE.md`, `docs/TEST_REPORT.md`, dan `docs/POSTMAN_COLLECTION.json`.

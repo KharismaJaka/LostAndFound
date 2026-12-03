@@ -1,58 +1,183 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Lost & Found Kampus — Universitas Lampung
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem informasi pengelolaan barang hilang dan barang temuan di lingkungan kampus Universitas Lampung. Aplikasi ini mempertemukan pemilik barang yang kehilangan barang dengan penemu barang melalui alur **verifikasi laporan, penerimaan fisik, penyimpanan di Pos Satpam, klaim kepemilikan dengan bukti privat, serta serah terima dan konfirmasi penerimaan**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tujuan Aplikasi
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Menyediakan pusat informasi terverifikasi untuk laporan barang hilang dan barang temuan di lingkungan kampus.
+2. Mencegah laporan palsu dan klaim sepihak melalui verifikasi Satpam, penyembunyian ciri rahasia barang, penguncian transaksi klaim (*database locking*), serta penyimpanan bukti kepemilikan di *private storage*.
+3. Menyediakan jejak audit (*activity log*), notifikasi dalam aplikasi, rekapitulasi periode (ekspor CSV), dan REST API berbasis Laravel Sanctum.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Teknologi yang Digunakan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Backend**: PHP 8.4, Laravel 13 (`laravel/framework ^13.17`)
+- **Autentikasi API**: Laravel Sanctum (`laravel/sanctum ^4.5`)
+- **Database Utama**: PostgreSQL (`pgsql` / ekstensi `pdo_pgsql`)
+- **Frontend**: Laravel Blade, Tailwind CSS v4 (`@tailwindcss/vite`), Vite 8, Vanilla JavaScript
+- **Testing & Code Style**: Pest v5, Laravel Pint
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Persyaratan Sistem
 
-## Agentic Development
+- PHP `>= 8.3` (diuji pada **PHP 8.4.1**) dengan ekstensi: `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `fileinfo`, `tokenizer`, `xml`, `ctype`, `json`
+- Composer `>= 2.8`
+- Node.js `>= 20` & npm
+- PostgreSQL `>= 14` (disarankan 15/16)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
+## Panduan Instalasi (macOS Monterey Intel x86-64)
+
+### 1. PHP & Composer
+Jika belum terpasang, pastikan PHP 8.4 dan Composer sudah tersedia:
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php -v
+php -m | grep pgsql
+composer -V
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Persiapan PostgreSQL pada macOS Monterey (Intel x86-64)
+Karena Homebrew telah menghentikan *prebuilt bottle* untuk macOS Monterey, cara paling stabil dan cepat memasang PostgreSQL di macOS Monterey Intel adalah menggunakan **Postgres.app**:
 
-## Contributing
+1. Unduh **Postgres.app** (versi Universal/Intel yang mendukung macOS 12 Monterey) dari situs resmi: <https://postgresapp.com/downloads.html>
+2. Pindahkan `Postgres.app` ke folder `/Applications` lalu jalankan aplikasi.
+3. Klik **Initialize** untuk membuat cluster PostgreSQL baru pada port `5432`.
+4. Tambahkan binary PostgreSQL ke `PATH` di `~/.zshrc`:
+   ```bash
+   export PATH="/Applications/Postgres.app/Contents/Versions/latest/bin:$PATH"
+   source ~/.zshrc
+   ```
+5. Verifikasi instalasi:
+   ```bash
+   psql --version
+   pg_isready
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+*(Alternatif: Anda juga dapat menggunakan installer resmi EnterpriseDB PostgreSQL untuk macOS Intel dari <https://www.postgresql.org/download/macosx/>.)*
 
-## Code of Conduct
+### 3. Pembuatan Database PostgreSQL
+Buat database utama dan database pengujian terpisah:
+```bash
+psql -U postgres -c "CREATE DATABASE lost_found_kampus;"
+psql -U postgres -c "CREATE DATABASE lost_found_kampus_test;"
+```
+*(Jika user `postgres` belum ada di Postgres.app, gunakan username macOS Anda atau buat role `postgres` terlebih dahulu dengan `createuser -s postgres`.)*
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 4. Instalasi Project & Konfigurasi `.env`
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Security Vulnerabilities
+Sesuaikan kredensial database pada file `.env`:
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=lost_found_kampus
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 5. Migration, Seeder, dan Storage Link
+```bash
+php artisan migrate --seed
+php artisan storage:link
+```
 
-## License
+### 6. Build Frontend & Menjalankan Aplikasi
+```bash
+npm install
+npm run build
+php artisan serve
+```
+Buka aplikasi di browser: <http://localhost:8000>
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Akun Demonstrasi (Khusus Development)
+
+> **Catatan Keamanan**: Kredensial berikut hanya ditujukan untuk demonstrasi dan pengujian lokal. Segera ubah seluruh kata sandi sebelum deployment ke server production.
+
+| Role | Email | Password | Status |
+|------|-------|----------|--------|
+| **Admin** | `admin@lostfound.test` | `Admin12345!` | Aktif |
+| **Satpam 1** | `satpam@lostfound.test` | `Satpam12345!` | Aktif |
+| **Satpam 2** | `satpam2@lostfound.test` | `Satpam12345!` | Aktif |
+| **User (Andi)** | `user@lostfound.test` | `User12345!` | Aktif |
+| **User (Siti)** | `siti@lostfound.test` | `User12345!` | Aktif |
+| **User (Budi)** | `budi@lostfound.test` | `User12345!` | Aktif |
+| **User Pending** | `pending@lostfound.test` | `User12345!` | Menunggu Verifikasi |
+| **User Ditolak** | `ditolak@lostfound.test` | `User12345!` | Ditolak |
+
+---
+
+## Pembagian 3 Role & Hak Akses
+
+1. **User (Mahasiswa / Warga Kampus)**
+   - Registrasi (otomatis berstatus `pending`), login, profil, ubah password, notifikasi.
+   - Melaporkan barang hilang **dan** barang temuan dengan foto serta ciri rahasia.
+   - Mengedit atau membatalkan laporan sendiri selama status mengizinkan.
+   - Mencari & memfilter katalog barang terverifikasi.
+   - Mengajukan klaim kepemilikan barang temuan disertai bukti privat dan menautkan laporan kehilangan.
+   - Mengonfirmasi penerimaan barang atau melaporkan kendala serah terima.
+2. **Satpam (Petugas Keamanan Kampus)**
+   - Memverifikasi laporan kehilangan & penemuan (setujui / tolak dengan alasan wajib).
+   - Mencatat penerimaan fisik barang temuan, lokasi Pos Satpam, dan kode inventaris.
+   - Mencatat laporan penemuan langsung (*walk-in*).
+   - Memeriksa klaim beserta bukti privat, menyetujui klaim dengan informasi pengambilan (menggunakan *database lock* agar tidak ada persetujuan ganda), atau menolak dengan alasan.
+   - Mencatat serah terima barang dan memantau konfirmasi penerima.
+3. **Admin (Administrator Sistem)**
+   - Memverifikasi pendaftaran User baru (setujui / tolak dengan alasan).
+   - Membuat akun Satpam dan mengelola status aktif/nonaktif akun (melindungi Admin aktif terakhir).
+   - CRUD Kategori Barang, Lokasi Kampus, dan Lokasi Penyimpanan / Pos Satpam.
+   - Monitoring laporan, klaim, serah terima, kinerja Satpam, Audit Log, statistik, serta ekspor rekapitulasi CSV.
+
+---
+
+## Alur Bisnis Utama
+
+1. **Registrasi Akun**: User mendaftar -> status `pending` -> Admin memverifikasi -> akun `active` dapat mengakses sistem.
+2. **Barang Hilang**: User melapor -> `pending` -> Satpam menyetujui -> tampil di katalog `searching` -> dapat ditautkan saat klaim atau diselesaikan mandiri.
+3. **Barang Temuan**: User melapor -> `pending` -> Satpam menyetujui (`awaiting_deposit`) -> User menyerahkan fisik ke Pos Satpam -> Satpam mencatat penyimpanan & kode inventaris (`stored`) -> tampil untuk diklaim.
+4. **Klaim Kepemilikan**: User mengajukan klaim + bukti privat -> Satpam memeriksa -> klaim disetujui (`awaiting_pickup`, klaim lain ditolak otomatis dalam transaksi terkunci).
+5. **Serah Terima**: Pemilik datang ke Pos Satpam -> Satpam mencatat serah terima (`handed_over`) -> Pemilik mengonfirmasi penerimaan -> Klaim `completed`, barang `returned`, laporan kehilangan tertaut `resolved`.
+
+---
+
+## Struktur Database Inti
+
+- `users`, `categories`, `locations`, `storage_locations`
+- `items`, `item_images`
+- `claims`, `claim_evidences`
+- `handovers`, `notifications`, `activity_logs`, `personal_access_tokens`
+
+Detail lengkap tersedia di [docs/ERD.md](docs/ERD.md).
+
+---
+
+## Dokumentasi API & Pengujian
+
+- Dokumentasi endpoint lengkap: [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+- Postman Collection siap pakai: [docs/POSTMAN_COLLECTION.json](docs/POSTMAN_COLLECTION.json)
+- Panduan demonstrasi dosen: [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)
+- Laporan pengujian: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
+
+Menjalankan pengujian (pada PostgreSQL `lost_found_kampus_test` sesuai `phpunit.xml`):
+```bash
+php artisan test
+```
+
+---
+
+## Troubleshooting
+
+- **Error `could not connect to server: Connection refused` (Port 5432)**: Pastikan `Postgres.app` sudah dijalankan dan database `lost_found_kampus` serta `lost_found_kampus_test` sudah dibuat.
+- **Error `ViteException: Unable to locate file in Vite manifest`**: Jalankan `npm run build`.
+- **Foto barang tidak tampil**: Pastikan symlink sudah dibuat dengan `php artisan storage:link`.

@@ -1,421 +1,102 @@
+@extends('layouts.app')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin - FindKampus</title>
+@section('title', 'Dashboard Admin')
+@section('page_title', 'Dashboard Administrator')
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Arial, sans-serif;
-        }
+@section('breadcrumbs')
+    <x-breadcrumbs :items="[['label' => 'Dashboard Admin']]" />
+@endsection
 
-        body {
-            background: #F3F7F7;
-            color: #031716;
-        }
+@section('content')
+    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <x-stat-card label="Total Pengguna" :value="$stats['total_users']" hint="Akun role User" icon="users" tone="blue" :href="route('admin.users.index')" />
+        <x-stat-card label="Total Satpam" :value="$stats['total_satpam']" hint="Petugas keamanan aktif/nonaktif" icon="shield" tone="slate" :href="route('admin.satpam.index')" />
+        <x-stat-card label="Menunggu Verifikasi" :value="$stats['pending_users']" hint="Pendaftaran akun baru" icon="clock" tone="amber" :href="route('admin.users.verifications')" />
+        <x-stat-card label="Total Laporan" :value="$stats['total_items']" hint="{{ $stats['lost_items'] }} hilang • {{ $stats['found_items'] }} temuan" icon="clipboard" tone="blue" :href="route('admin.monitoring.items')" />
+    </section>
 
-        .sidebar {
-            position: fixed;
-            width: 245px;
-            height: 100vh;
-            background: #031716;
-            padding: 30px 20px;
-            display: flex;
-            flex-direction: column;
-        }
+    <section class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <x-stat-card label="Laporan Kehilangan" :value="$stats['lost_items']" icon="search" tone="amber" :href="route('admin.monitoring.items', ['type' => 'lost'])" />
+        <x-stat-card label="Laporan Penemuan" :value="$stats['found_items']" icon="archive" tone="blue" :href="route('admin.monitoring.items', ['type' => 'found'])" />
+        <x-stat-card label="Klaim Aktif" :value="$stats['active_claims']" hint="Menunggu & siap diambil" icon="check-circle" tone="amber" :href="route('admin.monitoring.claims')" />
+        <x-stat-card label="Berhasil Diselesaikan" :value="$stats['returned_items']" hint="Tingkat penyelesaian {{ $resolutionRate }}%" icon="handover" tone="emerald" :href="route('admin.monitoring.handovers')" />
+    </section>
 
-        .brand {
-            color: white;
-            font-size: 24px;
-            font-weight: 800;
-            margin: 0 10px 45px;
-        }
+    <div class="mt-8 grid gap-6 lg:grid-cols-12">
+        {{-- 14-Day Report Trend (Real DB Data) --}}
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Tren Laporan 14 Hari Terakhir</h2>
+                    <p class="text-xs text-slate-500">Perbandingan laporan barang hilang dan barang temuan berdasarkan data aktual.</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="h-2.5 w-2.5 rounded-xs bg-amber-500"></span>Hilang</span>
+                    <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="h-2.5 w-2.5 rounded-xs bg-blue-600"></span>Temuan</span>
+                </div>
+            </div>
 
-        .brand span {
-            color: #0C969C;
-        }
+            @php
+                $maxDayCount = max(1, collect($trendDays)->max(fn ($d) => max($d['lost'], $d['found'])));
+            @endphp
 
-        .menu-label {
-            color: #6BA3BE;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-            margin: 0 12px 13px;
-        }
+            <div class="mt-6 grid h-48 grid-cols-14 items-end gap-1.5 border-b border-slate-200 pb-2">
+                @foreach ($trendDays as $day)
+                    @php
+                        $lostHeight = (int) round(($day['lost'] / $maxDayCount) * 100);
+                        $foundHeight = (int) round(($day['found'] / $maxDayCount) * 100);
+                    @endphp
+                    <div class="flex h-full flex-col items-center justify-end gap-1" title="{{ $day['date'] }}: {{ $day['lost'] }} hilang, {{ $day['found'] }} temuan">
+                        <div class="flex w-full flex-1 items-end justify-center gap-0.5">
+                            <div class="w-2 rounded-t-xs bg-amber-500" style="height: {{ max(4, $lostHeight) }}%"></div>
+                            <div class="w-2 rounded-t-xs bg-blue-600" style="height: {{ max(4, $foundHeight) }}%"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-400">{{ \Illuminate\Support\Str::before($day['date'], ' ') }}</span>
+                    </div>
+                @endforeach
+            </div>
+        </section>
 
-        .menu-link {
-            display: block;
-            padding: 13px 14px;
-            margin-bottom: 7px;
-            border-radius: 9px;
-            color: #B7CECE;
-            text-decoration: none;
-            font-size: 13px;
-            transition: .2s;
-        }
+        {{-- Category Distribution --}}
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <h2 class="text-base font-semibold text-slate-900">Distribusi Kategori Barang</h2>
+            <p class="text-xs text-slate-500">Jumlah laporan per kategori barang.</p>
 
-        .menu-link:hover,
-        .menu-link.active {
-            background: #032F30;
-            color: white;
-        }
+            @php
+                $maxCat = max(1, $categoryDistribution->max('items_count') ?? 1);
+            @endphp
 
-        .menu-link.active {
-            border-left: 3px solid #0C969C;
-        }
+            <div class="mt-5 space-y-3">
+                @foreach ($categoryDistribution as $cat)
+                    <div>
+                        <div class="flex justify-between text-xs">
+                            <span class="font-medium text-slate-700">{{ $cat->name }}</span>
+                            <span class="font-semibold text-slate-900">{{ $cat->items_count }}</span>
+                        </div>
+                        <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-full rounded-full bg-blue-600" style="width: {{ round(($cat->items_count / $maxCat) * 100) }}%"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    </div>
 
-        .sidebar-bottom {
-            margin-top: auto;
-            border-top: 1px solid #274D60;
-            padding-top: 20px;
-        }
-
-        .account-name {
-            color: white;
-            font-size: 13px;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-
-        .account-role {
-            color: #6BA3BE;
-            font-size: 11px;
-            margin-bottom: 17px;
-        }
-
-        .logout-btn {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #274D60;
-            border-radius: 8px;
-            background: transparent;
-            color: #D8E8E8;
-            cursor: pointer;
-            font-size: 12px;
-            transition: .2s;
-        }
-
-        .logout-btn:hover {
-            background: #274D60;
-        }
-
-        .main {
-            margin-left: 245px;
-            padding: 42px 5%;
-            max-width: 1500px;
-        }
-
-        .welcome {
-            margin-bottom: 32px;
-        }
-
-        .welcome small {
-            color: #0A7075;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-        }
-
-        .welcome h1 {
-            font-size: 31px;
-            margin: 9px 0;
-        }
-
-        .welcome p {
-            color: #718787;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        .welcome strong {
-            color: #0A7075;
-        }
-
-        /* STATS */
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px;
-            margin-bottom: 35px;
-        }
-
-        .stat-card {
-            background: #032F30;
-            color: white;
-            padding: 22px 25px;
-            border-radius: 13px;
-        }
-
-        .stat-card span {
-            display: block;
-            color: #A9CACA;
-            font-size: 11px;
-            margin-bottom: 8px;
-        }
-
-        .stat-card strong {
-            font-size: 30px;
-        }
-
-        .stat-card p {
-            color: #A9CACA;
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .section-title {
-            font-size: 17px;
-            margin-bottom: 17px;
-        }
-
-        .quick-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px;
-            margin-bottom: 35px;
-        }
-
-        .quick-card {
-            background: white;
-            border: 1px solid #E1EBEB;
-            border-radius: 15px;
-            padding: 25px;
-            text-decoration: none;
-            color: inherit;
-            transition: .2s;
-            box-shadow: 0 5px 20px rgba(3, 47, 48, .035);
-        }
-
-        .quick-card:hover {
-            border-color: #0C969C;
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(3, 47, 48, .08);
-        }
-
-        .card-number {
-            display: inline-block;
-            background: #E4F4F3;
-            color: #0A7075;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 7px 10px;
-            border-radius: 7px;
-            margin-bottom: 18px;
-        }
-
-        .quick-card h3 {
-            font-size: 17px;
-            margin-bottom: 9px;
-        }
-
-        .quick-card p {
-            color: #718787;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
-        .card-arrow {
-            display: inline-block;
-            margin-top: 20px;
-            color: #0A7075;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .info-panel {
-            background: #032F30;
-            color: white;
-            border-radius: 15px;
-            padding: 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .info-panel h3 {
-            font-size: 17px;
-            margin-bottom: 9px;
-        }
-
-        .info-panel p {
-            color: #B7CECE;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
-        .info-panel a {
-            background: #0C969C;
-            color: white;
-            text-decoration: none;
-            padding: 12px 17px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: .2s;
-        }
-
-        .info-panel a:hover {
-            background: #6BA3BE;
-            color: #031716;
-        }
-
-        @media (max-width: 800px) {
-            .sidebar {
-                width: 100%;
-                height: auto;
-                position: relative;
-                padding: 18px 20px;
-            }
-
-            .brand {
-                margin: 0 0 15px;
-            }
-
-            .menu-label,
-            .sidebar-bottom {
-                display: none;
-            }
-
-            .menu-link {
-                display: inline-block;
-                margin: 0 3px 0 0;
-                padding: 10px;
-            }
-
-            .main {
-                margin-left: 0;
-                padding: 30px 20px;
-            }
-
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 550px) {
-            .quick-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .welcome h1 {
-                font-size: 25px;
-            }
-
-            .info-panel {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <aside class="sidebar">
-        <div class="brand">Find<span>Kampus</span></div>
-
-        <div class="menu-label">MENU ADMIN</div>
-
-        <a href="{{ route('admin.dashboard') }}" class="menu-link active">Dashboard</a>
-        <a href="{{ route('admin.claims') }}" class="menu-link">Kelola Klaim</a>
-        <a href="{{ route('items.index') }}" class="menu-link">Daftar Barang</a>
-
-        <div class="sidebar-bottom">
-            <div class="account-name">{{ auth()->user()->name }}</div>
-            <div class="account-role">Administrator</div>
-
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="logout-btn">
-                    Keluar dari akun
-                </button>
-            </form>
+    {{-- Recent Activity --}}
+    <section class="mt-6 rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Aktivitas Sistem Terbaru</h2>
+            <a href="{{ route('admin.monitoring.logs') }}" class="text-xs font-semibold text-blue-600 hover:underline">Buka Audit Log &rarr;</a>
         </div>
-    </aside>
-
-    <main class="main">
-
-        <header class="welcome">
-            <small>Administrator panel</small>
-
-            <h1>
-                Selamat datang, {{ auth()->user()->name }}
-            </h1>
-
-            <p>
-                Kelola aktivitas FindKampus dan pantau pengajuan klaim
-                barang yang dilaporkan oleh pengguna.
-            </p>
-        </header>
-
-        <section class="stats-grid">
-            <div class="stat-card">
-                <span>Total Barang</span>
-                <strong>{{ $totalItems }}</strong>
-                <p>{{ $activeItems }} masih aktif</p>
-            </div>
-
-            <div class="stat-card">
-                <span>Total Klaim</span>
-                <strong>{{ $totalClaims }}</strong>
-                <p>{{ $pendingClaims }} menunggu verifikasi</p>
-            </div>
-
-            <div class="stat-card">
-                <span>Total Pengguna</span>
-                <strong>{{ $totalUsers }}</strong>
-                <p>Pengguna terdaftar</p>
-            </div>
-        </section>
-
-        <h2 class="section-title">Menu Pengelolaan</h2>
-
-        <section class="quick-grid">
-
-            <a href="{{ route('admin.claims') }}" class="quick-card">
-                <span class="card-number">01</span>
-                <h3>Kelola Pengajuan Klaim</h3>
-                <p>
-                    Periksa alasan klaim dari pengguna dan tentukan
-                    apakah pengajuan diterima atau ditolak.
-                </p>
-                <span class="card-arrow">Buka pengelolaan klaim &rarr;</span>
-            </a>
-
-            <a href="{{ route('items.index') }}" class="quick-card">
-                <span class="card-number">02</span>
-                <h3>Daftar Barang</h3>
-                <p>
-                    Lihat seluruh informasi barang hilang dan barang
-                    yang telah ditemukan oleh pengguna.
-                </p>
-                <span class="card-arrow">Lihat daftar barang &rarr;</span>
-            </a>
-
-        </section>
-
-        <section class="info-panel">
-            <div>
-                <h3>Verifikasi Pengajuan Klaim</h3>
-                <p>
-                    Pastikan setiap pengajuan diperiksa berdasarkan
-                    informasi yang diberikan oleh pengguna.
-                </p>
-            </div>
-
-            <a href="{{ route('admin.claims') }}">Periksa Klaim</a>
-        </section>
-
-    </main>
-
-</body>
-</html>
+        <div class="divide-y divide-slate-100 px-6">
+            @forelse ($recentActivities as $log)
+                <div class="flex flex-col justify-between gap-1 py-3.5 text-sm sm:flex-row sm:items-center">
+                    <p class="text-slate-800">{{ $log->description }}</p>
+                    <span class="shrink-0 text-xs text-slate-400">{{ $log->created_at->diffForHumans() }}</span>
+                </div>
+            @empty
+                <p class="py-6 text-center text-sm text-slate-500">Belum ada aktivitas tercatat.</p>
+            @endforelse
+        </div>
+    </section>
+@endsection

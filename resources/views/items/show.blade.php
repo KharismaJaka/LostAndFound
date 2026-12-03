@@ -1,384 +1,240 @@
+@php
+    $authUser = auth()->user();
+    $layout = $authUser && $authUser->isActive() ? 'layouts.app' : 'layouts.public';
+@endphp
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $item->name }} | FindKampus</title>
+@extends($layout)
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+@section('title', $item->name)
+@section('page_title', 'Detail Barang')
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: #F3F7F7;
-            color: #183B3B;
-        }
+@section('breadcrumbs')
+    <x-breadcrumbs :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Katalog Barang', 'url' => route('items.index')],
+        ['label' => $item->name],
+    ]" />
+@endsection
 
-        a {
-            text-decoration: none;
-        }
-
-        .navbar {
-            background: #031716;
-            padding: 20px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .brand {
-            color: white;
-            font-size: 22px;
-            font-weight: 700;
-        }
-
-        .brand span {
-            color: #0C969C;
-        }
-
-        .nav-back {
-            color: #D0E2DF;
-            font-size: 13px;
-        }
-
-        .nav-back:hover {
-            color: #6BA3BE;
-        }
-
-        .container {
-            max-width: 850px;
-            margin: 45px auto;
-            padding: 0 22px;
-        }
-
-        .heading {
-            margin-bottom: 25px;
-        }
-
-        .heading small {
-            color: #0A7075;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-        }
-
-        .heading h1 {
-            color: #031716;
-            font-size: 30px;
-            margin: 10px 0;
-        }
-
-        .detail-card {
-            background: white;
-            border: 1px solid #E1EBEA;
-            border-radius: 15px;
-            padding: 35px;
-            box-shadow: 0 8px 25px rgba(3, 47, 48, .04);
-            margin-bottom: 25px;
-        }
-
-        .item-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-        }
-
-        .badge {
-            padding: 7px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .badge-found {
-            background: #E5F5EF;
-            color: #176B4D;
-        }
-
-        .badge-lost {
-            background: #E7F1F7;
-            color: #274D60;
-        }
-
-        .badge-status {
-            background: #FFF4D9;
-            color: #986A0B;
-        }
-
-        .badge-done {
-            background: #E2F5EA;
-            color: #197346;
-        }
-
-        .info-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .info-group label {
-            display: block;
-            color: #829391;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .5px;
-            margin-bottom: 7px;
-        }
-
-        .info-group p {
-            color: #274D60;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        .description-section {
-            padding-top: 20px;
-            border-top: 1px solid #EDF1F0;
-        }
-
-        .description-section label {
-            display: block;
-            color: #829391;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .5px;
-            margin-bottom: 7px;
-        }
-
-        .description-section p {
-            color: #274D60;
-            font-size: 14px;
-            line-height: 1.8;
-        }
-
-        .actions {
-            display: flex;
-            gap: 12px;
-            margin-top: 25px;
-            padding-top: 20px;
-            border-top: 1px solid #EDF1F0;
-        }
-
-        .btn {
-            padding: 12px 20px;
-            border-radius: 9px;
-            font-size: 13px;
-            font-weight: 600;
-            color: inherit;
-        }
-
-        .btn-primary {
-            background: #0A7075;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #0C969C;
-        }
-
-        .btn-secondary {
-            background: white;
-            border: 1px solid #DCE7E5;
-            color: #668080;
-        }
-
-        .btn-secondary:hover {
-            background: #F3F7F7;
-        }
-
-        .claims-section {
-            margin-top: 30px;
-        }
-
-        .claims-section h2 {
-            font-size: 20px;
-            margin-bottom: 15px;
-        }
-
-        .claim-card {
-            background: white;
-            border: 1px solid #E1EBEA;
-            border-radius: 13px;
-            padding: 20px;
-            margin-bottom: 12px;
-        }
-
-        .claim-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .claim-header strong {
-            font-size: 14px;
-        }
-
-        .claim-status {
-            padding: 5px 10px;
-            border-radius: 15px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .claim-status.menunggu {
-            background: #FFF4D9;
-            color: #986A0B;
-        }
-
-        .claim-status.diterima {
-            background: #E2F5EA;
-            color: #197346;
-        }
-
-        .claim-status.ditolak {
-            background: #FCE9E8;
-            color: #B53C35;
-        }
-
-        .claim-card p {
-            color: #718281;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-
-        .empty-claims {
-            color: #829391;
-            font-size: 13px;
-            padding: 20px 0;
-        }
-
-        footer {
-            text-align: center;
-            color: #9AA9A7;
-            font-size: 12px;
-            padding: 20px;
-        }
-
-        @media (max-width: 600px) {
-            .info-row {
-                grid-template-columns: 1fr;
-            }
-
-            .item-top {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-            }
-
-            .actions {
-                flex-direction: column;
-            }
-
-            .btn {
-                text-align: center;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <nav class="navbar">
-        <div class="brand">Find<span>Kampus</span></div>
-        <a href="{{ route('items.index') }}" class="nav-back">Kembali ke daftar barang</a>
-    </nav>
-
-    <main class="container">
-
-        <div class="heading">
-            <small>DETAIL BARANG</small>
-            <h1>{{ $item->name }}</h1>
+@section('content')
+    <div class="{{ $layout === 'layouts.public' ? 'mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8' : '' }}">
+        <div class="mb-4">
+            <a href="{{ route('items.index') }}" class="text-sm font-medium text-slate-600 hover:text-blue-600">&larr; Kembali ke Katalog</a>
         </div>
 
-        <div class="detail-card">
-            <div class="item-top">
-                <div style="display: flex; gap: 10px;">
-                    @if ($item->type === 'ditemukan')
-                        <span class="badge badge-found">Ditemukan</span>
-                    @else
-                        <span class="badge badge-lost">Hilang</span>
-                    @endif
-
-                    @if ($item->status === 'aktif')
-                        <span class="badge badge-status">Aktif</span>
-                    @else
-                        <span class="badge badge-done">Selesai</span>
-                    @endif
-                </div>
-            </div>
-
-            <div class="info-row">
-                <div class="info-group">
-                    <label>KATEGORI</label>
-                    <p>{{ $item->category->name }}</p>
-                </div>
-
-                <div class="info-group">
-                    <label>LOKASI</label>
-                    <p>{{ $item->location }}</p>
-                </div>
-            </div>
-
-            <div class="info-row">
-                <div class="info-group">
-                    <label>DILAPORKAN OLEH</label>
-                    <p>{{ $item->user->name }}</p>
-                </div>
-
-                <div class="info-group">
-                    <label>TANGGAL LAPORAN</label>
-                    <p>{{ $item->created_at->format('d M Y, H:i') }}</p>
-                </div>
-            </div>
-
-            <div class="description-section">
-                <label>DESKRIPSI</label>
-                <p>{{ $item->description }}</p>
-            </div>
-
-            @if ($item->type === 'ditemukan' && $item->status === 'aktif' && $item->user_id !== auth()->id())
-                <div class="actions">
-                    <a href="{{ route('claims.create', $item) }}" class="btn btn-primary">Ajukan Klaim</a>
-                    <a href="{{ route('items.index') }}" class="btn btn-secondary">Kembali</a>
-                </div>
-            @else
-                <div class="actions">
-                    <a href="{{ route('items.index') }}" class="btn btn-secondary">Kembali ke daftar</a>
-                </div>
-            @endif
-        </div>
-
-        @if (auth()->user()->role === 'admin' || $item->user_id === auth()->id())
-            <div class="claims-section">
-                <h2>Klaim yang Diajukan ({{ $item->claims->count() }})</h2>
-
-                @forelse ($item->claims as $claim)
-                    <div class="claim-card">
-                        <div class="claim-header">
-                            <strong>{{ $claim->user->name }}</strong>
-                            <span class="claim-status {{ $claim->status }}">{{ ucfirst($claim->status) }}</span>
+        <div class="grid gap-6 lg:grid-cols-12">
+            {{-- Gallery & Core Details --}}
+            <div class="space-y-6 lg:col-span-8">
+                <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+                    @if ($item->images->isNotEmpty())
+                        <div class="grid gap-2 bg-slate-100 p-2 {{ $item->images->count() > 1 ? 'sm:grid-cols-2' : '' }}">
+                            @foreach ($item->images as $image)
+                                <img
+                                    src="{{ Storage::disk('public')->url($image->image_path) }}"
+                                    alt="Foto {{ $item->name }}"
+                                    class="max-h-80 w-full rounded-lg object-cover"
+                                >
+                            @endforeach
                         </div>
-                        <p>{{ $claim->description }}</p>
+                    @else
+                        <div class="flex h-56 flex-col items-center justify-center gap-2 bg-slate-100 text-slate-400">
+                            <x-icon name="photo" class="h-12 w-12" />
+                            <span class="text-sm font-medium">Tidak ada foto terlampir</span>
+                        </div>
+                    @endif
+
+                    <div class="p-6">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-badge :variant="$item->type->badgeVariant()">{{ $item->type->label() }}</x-badge>
+                            <x-badge :variant="$item->verification_status->badgeVariant()">{{ $item->verification_status->label() }}</x-badge>
+                            <x-badge :variant="$item->lifecycle_status->badgeVariant()">{{ $item->lifecycle_status->label() }}</x-badge>
+                            @if ($item->inventory_code)
+                                <x-badge variant="navy">Kode: {{ $item->inventory_code }}</x-badge>
+                            @endif
+                        </div>
+
+                        <h2 class="mt-4 text-2xl font-bold text-slate-900">{{ $item->name }}</h2>
+
+                        <dl class="mt-5 grid gap-4 border-y border-slate-100 py-4 text-sm sm:grid-cols-2">
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori</dt>
+                                <dd class="mt-1 font-medium text-slate-900">{{ $item->category->name }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $item->isLost() ? 'Lokasi Terakhir' : 'Lokasi Ditemukan' }}</dt>
+                                <dd class="mt-1 font-medium text-slate-900">{{ $item->location->name }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $item->isLost() ? 'Tanggal Kehilangan' : 'Tanggal Ditemukan' }}</dt>
+                                <dd class="mt-1 font-medium text-slate-900">{{ $item->event_date->translatedFormat('d F Y') }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pelapor</dt>
+                                <dd class="mt-1 font-medium text-slate-900">{{ $item->user->name }}</dd>
+                            </div>
+                            @if ($item->storageLocation)
+                                <div class="sm:col-span-2">
+                                    <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Lokasi Penyimpanan Pos Satpam</dt>
+                                    <dd class="mt-1 font-medium text-blue-700">{{ $item->storageLocation->name }}</dd>
+                                </div>
+                            @endif
+                        </dl>
+
+                        <div class="mt-5">
+                            <h3 class="text-sm font-semibold text-slate-900">Deskripsi Publik</h3>
+                            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $item->description }}</p>
+                        </div>
+
+                        @if ($canViewSecret && $item->secret_details)
+                            <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800">Ciri Rahasia (Hanya Pelapor &amp; Petugas)</h3>
+                                <p class="mt-1 text-sm text-amber-900">{{ $item->secret_details }}</p>
+                            </div>
+                        @endif
+
+                        @if ($canViewSecret && $item->rejection_reason)
+                            <div class="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-red-800">Alasan Penolakan Laporan</h3>
+                                <p class="mt-1 text-sm text-red-900">{{ $item->rejection_reason }}</p>
+                            </div>
+                        @endif
                     </div>
-                @empty
-                    <p class="empty-claims">Belum ada klaim yang diajukan untuk barang ini.</p>
-                @endforelse
+                </section>
+
+                @if ($claimsForViewer->isNotEmpty())
+                    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                        <h3 class="text-base font-semibold text-slate-900">Daftar Pengajuan Klaim ({{ $claimsForViewer->count() }})</h3>
+                        <div class="mt-4 space-y-3">
+                            @foreach ($claimsForViewer as $claim)
+                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-slate-900">{{ $claim->user->name }}</p>
+                                            <p class="text-xs text-slate-500">{{ $claim->user->email }}</p>
+                                        </div>
+                                        <x-badge :variant="$claim->status->badgeVariant()">{{ $claim->status->label() }}</x-badge>
+                                    </div>
+                                    <p class="mt-2 text-sm text-slate-700">{{ $claim->ownership_description }}</p>
+                                    @if ($authUser?->isSatpam())
+                                        <a href="{{ route('satpam.claims.show', $claim) }}" class="mt-3 inline-block text-xs font-semibold text-blue-600 hover:underline">
+                                            Periksa Klaim &rarr;
+                                        </a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
             </div>
-        @endif
 
-    </main>
+            {{-- Action Panel & Status Timeline --}}
+            <aside class="space-y-6 lg:col-span-4">
+                <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <h3 class="text-base font-semibold text-slate-900">Tindakan &amp; Proses</h3>
 
-    <footer>
-        FindKampus &copy; {{ date('Y') }} — Lost & Found Kampus
-    </footer>
+                    @if (! $authUser)
+                        <p class="mt-2 text-sm text-slate-600">Masuk ke akun Anda untuk mengajukan klaim kepemilikan atau melaporkan barang.</p>
+                        <a href="{{ route('login') }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                            Masuk untuk Melanjutkan
+                        </a>
+                    @elseif ($authUser->isUser())
+                        @if ($authUser->can('create', [\App\Models\Claim::class, $item]) && (! $myActiveClaim || ! in_array($myActiveClaim->status->value, ['pending', 'approved'], true)))
+                            <p class="mt-2 text-sm text-slate-600">Barang temuan ini tersimpan di Pos Satpam dan tersedia untuk diklaim oleh pemilik sah.</p>
+                            <a href="{{ route('user.claims.create', $item) }}" class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                                Ajukan Klaim Kepemilikan
+                            </a>
+                        @elseif ($myActiveClaim)
+                            <div class="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3.5 text-sm text-blue-900">
+                                <p class="font-semibold">Status Klaim Anda: {{ $myActiveClaim->status->label() }}</p>
+                                <a href="{{ route('user.claims.show', $myActiveClaim) }}" class="mt-2 inline-block text-xs font-semibold text-blue-700 underline">
+                                    Lihat Detail Klaim &rarr;
+                                </a>
+                            </div>
+                        @elseif ($unavailableReason)
+                            <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
+                                {{ $unavailableReason }}
+                            </div>
+                        @endif
 
-</body>
-</html>
+                        @if ($item->user_id === $authUser->id)
+                            <div class="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                                @can('update', $item)
+                                    <a href="{{ route('user.reports.edit', $item) }}" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                        Edit Laporan
+                                    </a>
+                                @endcan
+
+                                @if ($item->isLost() && $item->verification_status->value === 'approved' && $item->lifecycle_status->value === 'searching')
+                                    <form action="{{ route('user.reports.resolve', $item) }}" method="POST" data-confirm="Tandai barang ini sudah ditemukan secara mandiri?">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                                            Tandai Ditemukan Mandiri
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @can('cancel', $item)
+                                    <form action="{{ route('user.reports.cancel', $item) }}" method="POST" data-confirm="Yakin ingin membatalkan laporan ini?">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
+                                            Batalkan Laporan
+                                        </button>
+                                    </form>
+                                @endcan
+                            </div>
+                        @endif
+                    @elseif ($authUser->isSatpam())
+                        <div class="mt-3 space-y-2">
+                            @can('verify', $item)
+                                <a href="{{ route('satpam.verifications.show', $item) }}" class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                                    Verifikasi Laporan Ini
+                                </a>
+                            @endcan
+                            @can('receive', $item)
+                                <a href="{{ route('satpam.storage.awaiting') }}" class="inline-flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                                    Catat Penerimaan Fisik
+                                </a>
+                            @endcan
+                        </div>
+                    @elseif ($authUser->isAdmin())
+                        <p class="mt-2 text-sm text-slate-600">Anda masuk sebagai Administrator (mode monitoring).</p>
+                    @endif
+                </section>
+
+                <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <h3 class="text-base font-semibold text-slate-900">Linimasa Status</h3>
+                    <ol class="mt-4 space-y-4 border-l-2 border-slate-200 pl-4 text-sm">
+                        <li>
+                            <p class="font-semibold text-slate-900">Laporan Dibuat</p>
+                            <p class="text-xs text-slate-500">{{ $item->created_at->translatedFormat('d M Y, H:i') }}</p>
+                        </li>
+                        @if ($item->verified_at)
+                            <li>
+                                <p class="font-semibold text-slate-900">Verifikasi Satpam ({{ $item->verification_status->label() }})</p>
+                                <p class="text-xs text-slate-500">{{ $item->verified_at->translatedFormat('d M Y, H:i') }} oleh {{ $item->verifier?->name ?? 'Satpam' }}</p>
+                            </li>
+                        @endif
+                        @if ($item->received_at)
+                            <li>
+                                <p class="font-semibold text-slate-900">Diterima di Pos Satpam</p>
+                                <p class="text-xs text-slate-500">{{ $item->received_at->translatedFormat('d M Y, H:i') }} oleh {{ $item->receiver?->name ?? 'Satpam' }}</p>
+                            </li>
+                        @endif
+                        @if ($item->handover)
+                            <li>
+                                <p class="font-semibold text-slate-900">Serah Terima Dicatat</p>
+                                <p class="text-xs text-slate-500">{{ $item->handover->handed_over_at->translatedFormat('d M Y, H:i') }}</p>
+                            </li>
+                            @if ($item->handover->recipient_confirmed_at)
+                                <li>
+                                    <p class="font-semibold text-emerald-700">Dikonfirmasi Pemilik</p>
+                                    <p class="text-xs text-slate-500">{{ $item->handover->recipient_confirmed_at->translatedFormat('d M Y, H:i') }}</p>
+                                </li>
+                            @endif
+                        @endif
+                    </ol>
+                </section>
+            </aside>
+        </div>
+    </div>
+@endsection

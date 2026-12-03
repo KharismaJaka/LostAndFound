@@ -180,11 +180,14 @@ php artisan test
 
 ## Deployment ke Railway
 
-Konfigurasi deployment tersedia di [railway.json](railway.json) menggunakan builder Railpack dengan proxy HTTPS terpercaya (`bootstrap/app.php` & `URL::forceScheme('https')` di `AppServiceProvider`):
+Konfigurasi deployment tersedia di [railway.json](railway.json), [Dockerfile](Dockerfile), [docker/Caddyfile](docker/Caddyfile), dan [docker/start.sh](docker/start.sh) menggunakan **Docker + FrankenPHP (PHP 8.4)** dengan proxy HTTPS terpercaya (`bootstrap/app.php` & `URL::forceScheme('https')` di `AppServiceProvider`):
 
-1. Pastikan branch repository sudah di-push ke GitHub dan dihubungkan ke service Railway beserta plugin **PostgreSQL**.
-2. Atur environment variables di Railway: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=Asia/Jakarta`, `APP_URL=https://<domain-railway-anda>`, `DB_CONNECTION=pgsql`, serta `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` (atau `DATABASE_URL`) dari service PostgreSQL Railway.
-3. Railway akan membangun aset (`composer install --no-dev` + `npm ci && npm run build`) lalu menjalankan `php artisan migrate --force`, cache konfigurasi/route/view, dan `php artisan serve --host=0.0.0.0 --port=${PORT:-8080}`.
+1. Pastikan commit terbaru sudah di-push / di-merge ke branch GitHub yang terhubung ke service Railway beserta plugin **PostgreSQL**.
+2. Atur environment variables di Railway:
+   - `APP_KEY` *(wajib agar sesi tetap konsisten antar deploy — generate via `php artisan key:generate --show`)*
+   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=Asia/Jakarta`
+   - `DB_CONNECTION=pgsql` dan link service PostgreSQL (`DATABASE_URL` atau `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` otomatis terbaca oleh [config/database.php](config/database.php))
+3. Container build multi-stage menjalankan `composer install --no-dev` dan `npm ci && npm run build`, lalu [docker/start.sh](docker/start.sh) menjalankan `php artisan migrate --force`, seeding awal otomatis jika tabel `users` masih kosong, `config:cache`/`route:cache`/`view:cache`, serta FrankenPHP pada `$PORT` dengan healthcheck `/up`.
 
 ---
 

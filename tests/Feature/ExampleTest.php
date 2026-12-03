@@ -1,7 +1,8 @@
 <?php
 
-test('the application redirects to login', function () {
+test('landing page loads successfully', function () {
     $response = $this->get('/');
 
-    $response->assertRedirect('/login');
+    $response->assertStatus(200)
+        ->assertSee('Lost & Found Kampus');
 });

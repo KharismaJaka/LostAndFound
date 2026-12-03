@@ -1,0 +1,108 @@
+<?php
+
+use App\Enums\ItemLifecycleStatus;
+use App\Enums\ItemType;
+use App\Enums\VerificationStatus;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Location;
+use App\Models\StorageLocation;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+test('user can report lost and found items with valid image upload', function () {
+    Storage::fake('public');
+
+    $user = User::factory()->create();
+    $category = Category::factory()->create();
+    $location = Location::factory()->create();
+
+    $lostRes = $this->actingAs($user)->post(route('user.reports.store'), [
+        'type' => 'lost',
+        'category_id' => $category->id,
+        'location_id' => $location->id,
+        'name' => 'Dompet Hilang',
+        'description' => 'Dompet warna hitam tertinggal di ruang kelas.',
+        'event_date' => now()->toDateString(),
+        'images' => [UploadedFile::fake()->image('dompet.jpg')],
+    ]);
+
+    $lostItem = Item::query()->where('name', 'Dompet Hilang')->firstOrFail();
+    $lostRes->assertRedirect(route('items.show', $lostItem));
+    expect($lostItem->type)->toBe(ItemType::Lost)
+        ->and($lostItem->verification_status)->toBe(VerificationStatus::Pending)
+        ->and($lostItem->lifecycle_status)->toBe(ItemLifecycleStatus::Searching)
+        ->and($lostItem->images)->toHaveCount(1);
+
+    $this->actingAs($user)->post(route('user.reports.store'), [
+        'type' => 'found',
+        'category_id' => $category->id,
+        'location_id' => $location->id,
+        'name' => 'Jam Tangan Temuan',
+        'description' => 'Jam tangan ditemukan di meja kantin kampus.',
+        'event_date' => now()->toDateString(),
+    ])->assertRedirect();
+
+    $foundItem = Item::query()->where('name', 'Jam Tangan Temuan')->firstOrFail();
+    expect($foundItem->type)->toBe(ItemType::Found)
+        ->and($foundItem->lifecycle_status)->toBe(ItemLifecycleStatus::AwaitingDeposit);
+});
+
+test('invalid input and invalid uploaded file types are rejected', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create();
+    $location = Location::factory()->create();
+
+    $this->actingAs($user)->post(route('user.reports.store'), [
+        'type' => 'invalid_type',
+        'name' => '',
+    ])->assertSessionHasErrors(['type', 'name', 'category_id', 'location_id', 'description', 'event_date']);
+
+    $this->actingAs($user)->post(route('user.reports.store'), [
+        'type' => 'lost',
+        'category_id' => $category->id,
+        'location_id' => $location->id,
+        'name' => 'Test File Buruk',
+        'description' => 'Deskripsi barang minimal sepuluh karakter.',
+        'event_date' => now()->toDateString(),
+        'images' => [UploadedFile::fake()->create('exploit.php', 100, 'application/x-php')],
+    ])->assertSessionHasErrors('images.0');
+});
+
+test('unverified and unreceived found items do not appear in public catalog until satpam verifies and receives them', function () {
+    $finder = User::factory()->create();
+    $satpam = User::factory()->satpam()->create();
+    $storage = StorageLocation::factory()->create();
+
+    $foundItem = Item::factory()->found()->create([
+        'user_id' => $finder->id,
+        'name' => 'Powerbank Hitam Unila',
+    ]);
+
+    // Pending verification: hidden from catalog
+    $this->get(route('items.index'))->assertDontSee('Powerbank Hitam Unila');
+
+    // Satpam approves report -> still awaiting_deposit -> still hidden from catalog!
+    $this->actingAs($satpam)
+        ->post(route('satpam.verifications.verify', $foundItem), ['decision' => 'approve'])
+        ->assertRedirect(route('satpam.verifications.index'));
+
+    expect($foundItem->fresh()->verification_status)->toBe(VerificationStatus::Approved);
+    $this->get(route('items.index'))->assertDontSee('Powerbank Hitam Unila');
+
+    // Satpam records physical receipt -> stored -> now visible in public catalog!
+    $this->actingAs($satpam)
+        ->post(route('satpam.storage.receive', $foundItem), [
+            'storage_location_id' => $storage->id,
+            'inventory_code' => 'LF-TEST-001',
+        ])
+        ->assertRedirect(route('satpam.storage.index'));
+
+    $fresh = $foundItem->fresh();
+    expect($fresh->lifecycle_status)->toBe(ItemLifecycleStatus::Stored)
+        ->and($fresh->storage_location_id)->toBe($storage->id)
+        ->and($fresh->inventory_code)->toBe('LF-TEST-001');
+
+    $this->get(route('items.index'))->assertSee('Powerbank Hitam Unila');
+});

@@ -50,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], $e->statusCode);
             }
 
+            if ($e->statusCode === 403) {
+                abort(403, $e->getMessage());
+            }
+
             return back()->withInput()->with('error', $e->getMessage());
         });
     })->create();

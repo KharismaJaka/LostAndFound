@@ -105,6 +105,8 @@ class ClaimController extends Controller
 
     public function confirmReceipt(Request $request, Claim $claim): RedirectResponse
     {
+        Gate::authorize('confirmReceipt', $claim);
+
         $this->handoverService->confirmReceipt($claim, $request->user());
 
         return redirect()->route('user.claims.show', $claim)

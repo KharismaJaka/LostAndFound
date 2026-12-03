@@ -1,522 +1,135 @@
-
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Barang | FindKampus</title>
-
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: #F3F7F7;
-            color: #183B3B;
-        }
-
-        a {
-            text-decoration: none;
-            color: inherit;
-        }
-
-        .layout {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            width: 250px;
-            background: #031716;
-            color: white;
-            padding: 30px 20px;
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
-
-        .brand {
-            padding: 0 12px 35px;
-            border-bottom: 1px solid rgba(255,255,255,.12);
-        }
-
-        .brand h1 {
-            font-size: 23px;
-        }
-
-        .brand p {
-            color: #6BA3BE;
-            font-size: 12px;
-            margin-top: 6px;
-        }
-
-        .nav-label {
-            color: #8BA6A4;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            margin: 30px 12px 12px;
-        }
-
-        .nav-link {
-            display: block;
-            padding: 13px 14px;
-            margin-bottom: 6px;
-            border-radius: 9px;
-            color: #C5D7D5;
-            font-size: 14px;
-        }
-
-        .nav-link:hover,
-        .nav-link.active {
-            background: #0A7075;
-            color: white;
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            padding-top: 25px;
-            border-top: 1px solid rgba(255,255,255,.12);
-        }
-
-        .user-mini {
-            padding: 0 10px 18px;
-        }
-
-        .user-mini strong {
-            display: block;
-            font-size: 14px;
-        }
-
-        .user-mini span {
-            color: #8BA6A4;
-            font-size: 12px;
-            overflow-wrap: anywhere;
-        }
-
-        .logout {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid rgba(255,255,255,.2);
-            border-radius: 8px;
-            background: transparent;
-            color: white;
-            cursor: pointer;
-        }
-
-        .main {
-            flex: 1;
-            min-width: 0;
-            padding: 35px 45px;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 35px;
-        }
-
-        .breadcrumb {
-            color: #829391;
-            font-size: 13px;
-        }
-
-        .welcome {
-            margin-bottom: 28px;
-        }
-
-        .welcome small {
-            color: #0A7075;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-        }
-
-        .welcome h2 {
-            font-size: 29px;
-            color: #031716;
-            margin: 10px 0;
-        }
-
-        .welcome p {
-            color: #829391;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-
-        .toolbar h3 {
-            font-size: 18px;
-        }
-
-        .add-button {
-            background: #0A7075;
-            color: white;
-            padding: 12px 18px;
-            border-radius: 9px;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .add-button:hover {
-            background: #0C969C;
-        }
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 9px;
-            margin-bottom: 18px;
-            font-size: 13px;
-        }
-
-        .success {
-            background: #E5F5EF;
-            border: 1px solid #B8E4D0;
-            color: #176B4D;
-        }
-
-        .error {
-            background: #FFF0F0;
-            border: 1px solid #F2CCCC;
-            color: #B42318;
-        }
-
-        .item-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
-        }
-
-        .item-card {
-            background: white;
-            border: 1px solid #E1EBEA;
-            border-radius: 13px;
-            padding: 23px;
-            transition: .2s;
-        }
-
-        .item-card:hover {
-            border-color: #0C969C;
-            box-shadow: 0 8px 22px rgba(3,47,48,.06);
-            transform: translateY(-2px);
-        }
-
-        .item-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 17px;
-        }
-
-        .item-type {
-            color: #0A7075;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .7px;
-            text-transform: uppercase;
-        }
-
-        .status {
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .status-found {
-            background: #E5F5EF;
-            color: #176B4D;
-        }
-
-        .status-lost {
-            background: #E7F1F7;
-            color: #274D60;
-        }
-
-        .item-card h4 {
-            font-size: 18px;
-            color: #183B3B;
-            margin-bottom: 15px;
-        }
-
-        .item-details {
-            display: grid;
-            gap: 11px;
-            color: #718281;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        .detail-label {
-            display: block;
-            color: #A0AEAC;
-            font-size: 11px;
-            margin-bottom: 2px;
-        }
-
-        .item-description {
-            padding-top: 13px;
-            margin-top: 14px;
-            border-top: 1px solid #EDF1F0;
-            color: #718281;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-
-        .item-footer {
-            padding-top: 17px;
-            margin-top: 17px;
-            border-top: 1px solid #EDF1F0;
-        }
-
-        .claim-button {
-            display: inline-block;
-            background: #E6F3F2;
-            color: #0A7075;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .claim-button:hover {
-            background: #D4EBE9;
-        }
-
-        .empty-state {
-            background: white;
-            border: 1px solid #E1EBEA;
-            border-radius: 13px;
-            padding: 55px 20px;
-            text-align: center;
-            grid-column: 1 / -1;
-        }
-
-        .empty-state h4 {
-            font-size: 17px;
-            margin-bottom: 8px;
-        }
-
-        .empty-state p {
-            color: #829391;
-            font-size: 13px;
-        }
-
-        footer {
-            margin-top: 45px;
-            padding-top: 20px;
-            border-top: 1px solid #E1EBEA;
-            color: #9AA9A7;
-            font-size: 12px;
-        }
-
-        @media (max-width: 800px) {
-            .sidebar {
-                width: 205px;
-            }
-
-            .main {
-                padding: 28px 22px;
-            }
-
-            .item-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .layout {
-                display: block;
-            }
-
-            .sidebar {
-                width: 100%;
-                padding: 18px;
-            }
-
-            .brand {
-                padding-bottom: 15px;
-            }
-
-            .nav-label {
-                margin-top: 18px;
-            }
-
-            .sidebar-bottom {
-                margin-top: 15px;
-                padding-top: 15px;
-            }
-
-            .main {
-                padding: 25px 18px;
-            }
-
-            .toolbar {
-                align-items: flex-start;
-            }
-
-            .welcome h2 {
-                font-size: 24px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-<div class="layout">
-
-    <aside class="sidebar">
-        <div class="brand">
-            <h1>FindKampus</h1>
-            <p>Lost & Found Kampus</p>
-        </div>
-
-        <div class="nav-label">MENU UTAMA</div>
-
-        <a href="{{ route('dashboard') }}" class="nav-link">Dashboard</a>
-        <a href="{{ route('items.index') }}" class="nav-link active">Daftar Barang</a>
-
-        @if(auth()->user()->role === 'user')
-            <a href="{{ route('items.create') }}" class="nav-link">Buat Laporan</a>
-        @endif
-
-        @if(auth()->user()->role === 'admin')
-            <a href="{{ route('admin.dashboard') }}" class="nav-link">Panel Admin</a>
-            <a href="{{ route('admin.claims') }}" class="nav-link">Kelola Klaim</a>
-        @endif
-
-        <div class="sidebar-bottom">
-            <div class="user-mini">
-                <strong>{{ auth()->user()->name }}</strong>
-                <span>{{ auth()->user()->email }}</span>
+@php
+    $layout = auth()->check() && auth()->user()->isActive() ? 'layouts.app' : 'layouts.public';
+@endphp
+
+@extends($layout)
+
+@section('title', 'Katalog Barang')
+@section('page_title', 'Katalog Barang Hilang & Temuan')
+
+@section('breadcrumbs')
+    <x-breadcrumbs :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Cari Barang'],
+    ]" />
+@endsection
+
+@section('content')
+    <div class="{{ $layout === 'layouts.public' ? 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8' : '' }}">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold tracking-tight text-slate-900">Katalog Barang Terverifikasi</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Menampilkan barang hilang yang sedang dicari dan barang temuan yang telah disimpan di Pos Satpam.
+                </p>
             </div>
-
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="logout">Keluar dari akun</button>
-            </form>
-        </div>
-    </aside>
-
-    <main class="main">
-
-        <div class="topbar">
-            <span class="breadcrumb">Halaman / Daftar Barang</span>
-            <span class="breadcrumb">FindKampus</span>
-        </div>
-
-        <section class="welcome">
-            <small>KATALOG BARANG</small>
-            <h2>Daftar Barang</h2>
-            <p>
-                Temukan barang yang hilang atau lihat informasi barang
-                yang sudah ditemukan di lingkungan kampus.
-            </p>
-        </section>
-
-        @if (session('success'))
-            <div class="alert success">
-                {{ session('success') }}
-            </div>
-        @endif
-
-        @if (session('error'))
-            <div class="alert error">
-                {{ session('error') }}
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div class="alert error">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
-
-        <div class="toolbar">
-            <h3>Semua Laporan</h3>
-            @if(auth()->user()->role === 'user')
-                <a href="{{ route('items.create') }}" class="add-button">+ Buat Laporan</a>
+            @if (auth()->check() && auth()->user()->isUser())
+                <div class="flex gap-2">
+                    <a href="{{ route('user.reports.create', ['type' => 'lost']) }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Lapor Kehilangan
+                    </a>
+                    <a href="{{ route('user.reports.create', ['type' => 'found']) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        Lapor Penemuan
+                    </a>
+                </div>
             @endif
         </div>
 
-        <section class="item-grid">
-            @forelse ($items as $item)
-
-                <article class="item-card">
-                    <div class="item-top">
-                        <span class="item-type">
-                            {{ $item->type }}
-                        </span>
-
-                        @if ($item->type === 'ditemukan')
-                            <span class="status status-found">Ditemukan</span>
-                        @else
-                            <span class="status status-lost">Hilang</span>
-                        @endif
-                    </div>
-
-                    <h4>{{ $item->name }}</h4>
-
-                    <div class="item-details">
-                        <div>
-                            <span class="detail-label">Kategori</span>
-                            {{ $item->category->name }}
-                        </div>
-
-                        <div>
-                            <span class="detail-label">Lokasi</span>
-                            {{ $item->location }}
-                        </div>
-
-                        <div>
-                            <span class="detail-label">Dilaporkan oleh</span>
-                            {{ $item->user->name }}
-                        </div>
-                    </div>
-
-                    <div class="item-description">
-                        <span class="detail-label">Deskripsi</span>
-                        {{ $item->description }}
-                    </div>
-
-                    @if ($item->type === 'ditemukan' && $item->user_id !== auth()->id())
-                        <div class="item-footer">
-                            <a href="{{ route('claims.create', $item) }}" class="claim-button">
-                                Ajukan Klaim
-                            </a>
-                        </div>
-                    @endif
-                </article>
-
-            @empty
-                <div class="empty-state">
-                    <h4>Belum Ada Laporan Barang</h4>
-                    <p>Belum ada barang yang dilaporkan. Jadilah yang pertama membuat laporan.</p>
+        {{-- Filter & Search Bar --}}
+        <form action="{{ route('items.index') }}" method="GET" class="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                <div class="lg:col-span-2">
+                    <label for="q" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Kata Kunci</label>
+                    <input
+                        id="q"
+                        type="text"
+                        name="q"
+                        value="{{ request('q') }}"
+                        placeholder="Nama atau deskripsi barang..."
+                        class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    >
                 </div>
-            @endforelse
-        </section>
 
-        <footer>
-            FindKampus &copy; {{ date('Y') }} — Lost & Found Kampus
-        </footer>
+                <div>
+                    <label for="type" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Jenis</label>
+                    <select id="type" name="type" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Semua</option>
+                        <option value="lost" {{ request('type') === 'lost' ? 'selected' : '' }}>Barang Hilang</option>
+                        <option value="found" {{ request('type') === 'found' ? 'selected' : '' }}>Barang Temuan</option>
+                    </select>
+                </div>
 
-    </main>
-</div>
-</body>
-</html>
+                <div>
+                    <label for="category_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori</label>
+                    <select id="category_id" name="category_id" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Semua Kategori</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" {{ (int) request('category_id') === $category->id ? 'selected' : '' }}>
+                                {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="location_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Lokasi</label>
+                    <select id="location_id" name="location_id" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Semua Lokasi</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location->id }}" {{ (int) request('location_id') === $location->id ? 'selected' : '' }}>
+                                {{ $location->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="date_from" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Sejak Tanggal</label>
+                    <input
+                        id="date_from"
+                        type="date"
+                        name="date_from"
+                        value="{{ request('date_from') }}"
+                        class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    >
+                </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <p class="text-xs font-medium text-slate-500">
+                    Menampilkan <span class="font-semibold text-slate-900">{{ $items->total() }}</span> barang ditemukan sesuai filter
+                </p>
+
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('items.index') }}" class="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                        Reset Filter
+                    </a>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                        Terapkan Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        @if ($items->isEmpty())
+            <x-empty-state
+                title="Barang Tidak Ditemukan"
+                description="Coba ubah kata kunci pencarian atau reset filter kategori, lokasi, dan tanggal."
+            >
+                <a href="{{ route('items.index') }}" class="inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    Reset Pencarian
+                </a>
+            </x-empty-state>
+        @else
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($items as $item)
+                    <x-item-card :item="$item" />
+                @endforeach
+            </div>
+
+            <div class="mt-8">
+                {{ $items->links() }}
+            </div>
+        @endif
+    </div>
+@endsection

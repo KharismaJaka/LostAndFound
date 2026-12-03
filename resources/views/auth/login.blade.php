@@ -1,286 +1,88 @@
+@extends('layouts.public')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | FindKampus</title>
+@section('title', 'Masuk — Lost & Found Kampus')
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: #F3F7F7;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 25px;
-            color: #183B3B;
-        }
-
-        .container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            width: 900px;
-            max-width: 100%;
-            min-height: 530px;
-            background: white;
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 15px 50px rgba(3, 47, 48, .09);
-        }
-
-        .intro {
-            background: #031716;
-            color: white;
-            padding: 55px 45px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .brand {
-            font-size: 25px;
-            font-weight: 700;
-        }
-
-        .brand span {
-            display: block;
-            color: #6BA3BE;
-            font-size: 12px;
-            font-weight: 400;
-            margin-top: 7px;
-        }
-
-        .intro-content h2 {
-            font-size: 32px;
-            line-height: 1.3;
-            margin-bottom: 18px;
-        }
-
-        .intro-content p {
-            color: #B3C9C6;
-            font-size: 14px;
-            line-height: 1.8;
-        }
-
-        .intro-footer {
-            color: #829D9A;
-            font-size: 12px;
-        }
-
-        .login-section {
-            padding: 55px 45px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .login-section h1 {
-            color: #031716;
-            font-size: 27px;
-            margin-bottom: 9px;
-        }
-
-        .subtitle {
-            color: #829391;
-            font-size: 13px;
-            margin-bottom: 35px;
-            line-height: 1.6;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 9px;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px 14px;
-            border: 1px solid #DCE7E5;
-            border-radius: 9px;
-            outline: none;
-            font-size: 14px;
-            color: #183B3B;
-            transition: .2s;
-        }
-
-        input:focus {
-            border-color: #0C969C;
-            box-shadow: 0 0 0 3px rgba(12, 150, 156, .1);
-        }
-
-        input::placeholder {
-            color: #AAB8B6;
-        }
-
-        .submit-button {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 9px;
-            background: #0A7075;
-            color: white;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 8px;
-            transition: .2s;
-        }
-
-        .submit-button:hover {
-            background: #0C969C;
-        }
-
-        .error-box {
-            background: #FFF0F0;
-            border: 1px solid #F2CCCC;
-            color: #B42318;
-            border-radius: 9px;
-            padding: 12px 15px;
-            font-size: 13px;
-            margin-bottom: 20px;
-        }
-
-        .error-box ul {
-            padding-left: 18px;
-            line-height: 1.7;
-        }
-
-        .register-link {
-            text-align: center;
-            margin-top: 25px;
-            font-size: 13px;
-            color: #829391;
-        }
-
-        .register-link a {
-            color: #0A7075;
-            font-weight: 600;
-            text-decoration: none;
-        }
-
-        .register-link a:hover {
-            color: #0C969C;
-        }
-
-        @media (max-width: 650px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
-
-            .intro {
-                padding: 30px;
-                min-height: 220px;
-            }
-
-            .intro-content {
-                margin-top: 35px;
-            }
-
-            .intro-content h2 {
-                font-size: 25px;
-            }
-
-            .intro-footer {
-                display: none;
-            }
-
-            .login-section {
-                padding: 35px 28px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="container">
-
-        <section class="intro">
-            <div class="brand">
-                FindKampus
-                <span>Lost & Found Kampus</span>
+@section('content')
+    <div class="mx-auto flex max-w-4xl items-center justify-center px-4 py-10 sm:px-6 lg:py-14">
+        <div class="grid w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-12">
+            <div class="order-2 flex flex-col justify-between bg-[#0F172A] p-8 text-white md:order-1 md:col-span-5">
+                <div>
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                        <x-icon name="shield" class="h-5 w-5" />
+                    </span>
+                    <h2 class="mt-5 text-2xl font-bold leading-snug">Lost &amp; Found Kampus</h2>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-300">
+                        Masuk untuk melaporkan barang hilang, menginformasikan barang temuan, mengajukan klaim, atau mengelola verifikasi petugas.
+                    </p>
+                </div>
+                <p class="mt-8 text-xs text-slate-400">Universitas Lampung</p>
             </div>
 
-            <div class="intro-content">
-                <h2>Barang Hilang?<br>Temukan Kembali.</h2>
-                <p>
-                    Platform informasi barang hilang dan ditemukan
-                    di lingkungan kampus. Hubungkan barang dengan
-                    pemiliknya melalui FindKampus.
+            <div class="order-1 p-7 sm:p-9 md:order-2 md:col-span-7">
+                <h1 class="text-2xl font-bold text-slate-900">Masuk ke Akun</h1>
+                <p class="mt-1 text-sm text-slate-600">Gunakan email dan kata sandi akun Anda.</p>
+
+                <div class="mt-5">
+                    <x-alert />
+                </div>
+
+                <form action="{{ route('login') }}" method="POST" data-loading-form class="space-y-4">
+                    @csrf
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+                        <input
+                            id="email"
+                            type="email"
+                            name="email"
+                            value="{{ old('email') }}"
+                            autocomplete="email"
+                            required
+                            placeholder="nama@lostfound.test"
+                            class="mt-1.5 w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 {{ $errors->has('email') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }}"
+                        >
+                        @error('email')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            autocomplete="current-password"
+                            required
+                            placeholder="Masukkan password"
+                            class="mt-1.5 w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 {{ $errors->has('password') ? 'border-red-500 bg-red-50/40' : 'border-slate-300' }}"
+                        >
+                        @error('password')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-600">
+                            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300 text-blue-600">
+                            <span>Ingat saya</span>
+                        </label>
+                    </div>
+
+                    <button
+                        type="submit"
+                        data-loading-text="Memeriksa akun..."
+                        class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    >
+                        Masuk
+                    </button>
+                </form>
+
+                <p class="mt-6 text-center text-sm text-slate-600">
+                    Belum punya akun?
+                    <a href="{{ route('register') }}" class="font-semibold text-blue-600 hover:text-blue-700">Daftar sebagai Pengguna</a>
                 </p>
             </div>
-
-            <div class="intro-footer">
-                FindKampus &copy; {{ date('Y') }}
-            </div>
-        </section>
-
-        <section class="login-section">
-            <h1>Selamat Datang</h1>
-            <p class="subtitle">
-                Silakan masuk menggunakan akun FindKampus kamu.
-            </p>
-
-            @if ($errors->any())
-                <div class="error-box">
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <form action="{{ route('login') }}" method="POST">
-                @csrf
-
-                <div class="form-group">
-                    <label for="email">Alamat Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value="{{ old('email') }}"
-                        placeholder="nama@email.com"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Masukkan password"
-                        required
-                    >
-                </div>
-
-                <button type="submit" class="submit-button">
-                    Masuk ke Akun
-                </button>
-            </form>
-
-            <div class="register-link">
-                Belum punya akun?
-                <a href="{{ route('register') }}">Daftar sekarang</a>
-            </div>
-        </section>
-
+        </div>
     </div>
-</body>
-</html>
+@endsection

@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\ClaimStatus;
+use App\Enums\ItemType;
+use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Claim;
+use App\Models\Handover;
+use App\Models\Item;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class MonitoringController extends Controller
+{
+    public function items(Request $request): View
+    {
+        $query = Item::query()->with(['user', 'category', 'location', 'storageLocation', 'verifier']);
+
+        if ($type = $request->query('type')) {
+            if (in_array($type, [ItemType::Lost->value, ItemType::Found->value], true)) {
+                $query->where('type', $type);
+            }
+        }
+
+        if ($verStatus = $request->query('verification_status')) {
+            if (VerificationStatus::tryFrom($verStatus)) {
+                $query->where('verification_status', $verStatus);
+            }
+        }
+
+        if ($from = $request->query('date_from')) {
+            $query->whereDate('event_date', '>=', $from);
+        }
+
+        if ($to = $request->query('date_to')) {
+            $query->whereDate('event_date', '<=', $to);
+        }
+
+        $items = $query->latest('created_at')->latest('id')->paginate(15)->withQueryString();
+
+        return view('admin.monitoring.items', compact('items'));
+    }
+
+    public function claims(Request $request): View
+    {
+        $query = Claim::query()->with(['item.category', 'user', 'reviewer', 'handover']);
+
+        if ($status = $request->query('status')) {
+            if (ClaimStatus::tryFrom($status)) {
+                $query->where('status', $status);
+            }
+        }
+
+        $claims = $query->latest('created_at')->latest('id')->paginate(15)->withQueryString();
+
+        return view('admin.monitoring.claims', compact('claims'));
+    }
+
+    public function handovers(Request $request): View
+    {
+        $handovers = Handover::query()
+            ->with(['item.category', 'claim', 'officer', 'recipient', 'storageLocation'])
+            ->latest('handed_over_at')
+            ->paginate(15);
+
+        return view('admin.monitoring.handovers', compact('handovers'));
+    }
+
+    public function activityLogs(Request $request): View
+    {
+        $query = ActivityLog::query()->with('user');
+
+        if ($action = trim((string) $request->query('action', ''))) {
+            $query->where('action', $action);
+        }
+
+        if ($role = $request->query('role')) {
+            if (UserRole::tryFrom($role)) {
+                $query->whereHas('user', fn ($q) => $q->where('role', $role));
+            }
+        }
+
+        if ($from = $request->query('date_from')) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+
+        if ($to = $request->query('date_to')) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        $logs = $query->latest('created_at')->latest('id')->paginate(25)->withQueryString();
+
+        $satpams = User::query()
+            ->role(UserRole::Satpam)
+            ->withCount(['verifiedItems', 'receivedItems', 'reviewedClaims', 'handoversAsOfficer'])
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.monitoring.logs', compact('logs', 'satpams'));
+    }
+
+    public function reports(Request $request): View
+    {
+        $dateFrom = $request->query('date_from', now()->startOfMonth()->toDateString());
+        $dateTo = $request->query('date_to', now()->toDateString());
+
+        $itemsQuery = Item::query()
+            ->with(['category', 'location', 'storageLocation', 'user'])
+            ->whereDate('created_at', '>=', $dateFrom)
+            ->whereDate('created_at', '<=', $dateTo);
+
+        $items = (clone $itemsQuery)->latest('created_at')->paginate(15)->withQueryString();
+
+        $summary = [
+            'total' => (clone $itemsQuery)->count(),
+            'lost' => (clone $itemsQuery)->where('type', ItemType::Lost->value)->count(),
+            'found' => (clone $itemsQuery)->where('type', ItemType::Found->value)->count(),
+            'resolved' => (clone $itemsQuery)->whereIn('lifecycle_status', ['resolved', 'returned'])->count(),
+        ];
+
+        return view('admin.monitoring.reports', compact('items', 'summary', 'dateFrom', 'dateTo'));
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $dateFrom = $request->query('date_from', now()->startOfMonth()->toDateString());
+        $dateTo = $request->query('date_to', now()->toDateString());
+
+        $items = Item::query()
+            ->with(['category', 'location', 'storageLocation', 'user', 'verifier'])
+            ->whereDate('created_at', '>=', $dateFrom)
+            ->whereDate('created_at', '<=', $dateTo)
+            ->orderBy('created_at')
+            ->get();
+
+        $filename = "rekap-lost-found-{$dateFrom}-sd-{$dateTo}.csv";
+
+        return response()->streamDownload(function () use ($items): void {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM for clean Excel opening
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'ID',
+                'Kode Inventaris',
+                'Jenis',
+                'Nama Barang',
+                'Kategori',
+                'Lokasi Kejadian',
+                'Lokasi Penyimpanan',
+                'Tanggal Kejadian',
+                'Pelapor',
+                'Status Verifikasi',
+                'Status Siklus',
+                'Tanggal Dibuat',
+            ]);
+
+            foreach ($items as $item) {
+                fputcsv($handle, [
+                    $item->id,
+                    $item->inventory_code ?? '-',
+                    $item->type->label(),
+                    $item->name,
+                    $item->category->name,
+                    $item->location->name,
+                    $item->storageLocation?->name ?? '-',
+                    $item->event_date->format('Y-m-d'),
+                    $item->user->name,
+                    $item->verification_status->label(),
+                    $item->lifecycle_status->label(),
+                    $item->created_at->format('Y-m-d H:i'),
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+}

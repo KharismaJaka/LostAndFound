@@ -62,7 +62,12 @@
             <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                 <h3 class="text-base font-semibold text-slate-900">Keputusan Verifikasi</h3>
 
-                @if ($item->verification_status->value === 'pending')
+                @if ($item->isCancelled())
+                    <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                        <p class="font-semibold text-slate-900">Laporan Dibatalkan</p>
+                        <p class="mt-1">Laporan ini telah dibatalkan oleh pelapor sehingga tidak dapat diverifikasi atau diproses lebih lanjut.</p>
+                    </div>
+                @elseif ($item->verification_status->value === 'pending')
                     <form action="{{ route('satpam.verifications.verify', $item) }}" method="POST" data-confirm="Setujui laporan ini?" class="mt-4">
                         @csrf
                         <input type="hidden" name="decision" value="approve">

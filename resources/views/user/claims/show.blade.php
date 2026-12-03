@@ -81,7 +81,7 @@
                             </div>
                             <div>
                                 <dt class="text-xs text-slate-500">Waktu Serah Terima</dt>
-                                <dd class="font-medium text-slate-900">{{ $claim->handover->handed_over_at->translatedFormat('d M Y, H:i') }}</dd>
+                                <dd class="font-medium text-slate-900">{{ $claim->handover->handed_over_at->translatedFormat('d M Y, H:i') }} WIB</dd>
                             </div>
                             @if ($claim->handover->notes)
                                 <div class="sm:col-span-2">
@@ -93,11 +93,17 @@
 
                         @if ($claim->handover->isConfirmed())
                             <p class="mt-3 text-xs font-semibold text-emerald-700">
-                                Dikonfirmasi diterima pada {{ $claim->handover->recipient_confirmed_at->translatedFormat('d M Y, H:i') }}.
+                                Dikonfirmasi diterima pada {{ $claim->handover->recipient_confirmed_at->translatedFormat('d M Y, H:i') }} WIB.
                             </p>
                         @elseif ($claim->handover->isDisputed())
                             <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                                 <strong>Kendala Dilaporkan:</strong> {{ $claim->handover->dispute_reason }}
+                            </div>
+                        @elseif ($claim->handover->isDisputeResolved())
+                            <div class="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                                <p><strong>Kendala Sebelumnya:</strong> {{ $claim->handover->dispute_reason }}</p>
+                                <p class="mt-1"><strong>Tindak Lanjut Satpam:</strong> {{ $claim->handover->dispute_resolution_notes }} ({{ $claim->handover->dispute_resolved_at->translatedFormat('d M Y, H:i') }} WIB)</p>
+                                <p class="mt-1 font-semibold">Silakan konfirmasi ulang apabila barang sudah Anda terima dengan baik.</p>
                             </div>
                         @endif
                     </div>

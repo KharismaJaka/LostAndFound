@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Enums\ItemType;
+use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Item\StoreItemRequest;
 use App\Http\Requests\Item\UpdateItemRequest;
@@ -75,7 +76,7 @@ class ReportController extends Controller
 
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
-        $wasApproved = $item->verification_status === \App\Enums\VerificationStatus::Approved;
+        $wasApproved = $item->verification_status === VerificationStatus::Approved;
 
         $updated = $this->itemService->updateReport(
             $item,
@@ -85,7 +86,7 @@ class ReportController extends Controller
             $request->validated('remove_images', []),
         );
 
-        $message = $wasApproved && $updated->verification_status === \App\Enums\VerificationStatus::Pending
+        $message = $wasApproved && $updated->verification_status === VerificationStatus::Pending
             ? 'Perubahan penting tersimpan. Laporan dikembalikan ke status menunggu verifikasi ulang Satpam.'
             : 'Laporan berhasil diperbarui.';
 

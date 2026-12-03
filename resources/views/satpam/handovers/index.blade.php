@@ -76,14 +76,24 @@
                                     </td>
                                     <td class="px-5 py-4 text-xs text-slate-600">
                                         <p>{{ $handover->officer->name }}</p>
-                                        <p>{{ $handover->handed_over_at->translatedFormat('d M Y, H:i') }}</p>
+                                        <p>{{ $handover->handed_over_at->translatedFormat('d M Y, H:i') }} WIB</p>
                                     </td>
                                     <td class="px-5 py-4">
                                         @if ($handover->isConfirmed())
-                                            <x-badge variant="success">Dikonfirmasi ({{ $handover->recipient_confirmed_at->format('d/m H:i') }})</x-badge>
+                                            <x-badge variant="success">Dikonfirmasi ({{ $handover->recipient_confirmed_at->format('d/m H:i') }} WIB)</x-badge>
                                         @elseif ($handover->isDisputed())
-                                            <x-badge variant="danger">Ada Kendala</x-badge>
-                                            <p class="mt-1 text-xs text-red-700">{{ $handover->dispute_reason }}</p>
+                                            <x-badge variant="danger">Sengketa Aktif</x-badge>
+                                            <p class="mt-1 text-xs text-red-700"><strong>Kendala:</strong> {{ $handover->dispute_reason }}</p>
+                                            <form action="{{ route('satpam.handovers.resolve-dispute', $handover) }}" method="POST" class="mt-2 space-y-2">
+                                                @csrf
+                                                <textarea name="resolution_notes" rows="2" required placeholder="Catatan tindak lanjut penyelesaian..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"></textarea>
+                                                <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                                                    Tindak Lanjuti &amp; Minta Konfirmasi Ulang
+                                                </button>
+                                            </form>
+                                        @elseif ($handover->isDisputeResolved())
+                                            <x-badge variant="warning">Ditindaklanjuti — Menunggu Konfirmasi Ulang</x-badge>
+                                            <p class="mt-1 text-xs text-slate-600"><strong>Tindak Lanjut:</strong> {{ $handover->dispute_resolution_notes }}</p>
                                         @else
                                             <x-badge variant="warning">Menunggu Konfirmasi Penerima</x-badge>
                                         @endif

@@ -139,3 +139,86 @@ test('satpam can reject a claim with mandatory reason', function () {
     expect($claim->fresh()->status)->toBe(ClaimStatus::Rejected)
         ->and($claim->fresh()->rejection_reason)->toBe('Bukti tidak sesuai dengan ciri barang.');
 });
+
+test('one lost report cannot have two approved claims simultaneously for different found items', function () {
+    $finder1 = User::factory()->create();
+    $finder2 = User::factory()->create();
+    $claimant = User::factory()->create();
+    $satpam = User::factory()->satpam()->create();
+
+    $lostItem = Item::factory()->lost()->approved()->create(['user_id' => $claimant->id]);
+    $found1 = Item::factory()->stored()->create(['user_id' => $finder1->id]);
+    $found2 = Item::factory()->stored()->create(['user_id' => $finder2->id]);
+
+    $claim1 = Claim::factory()->create([
+        'item_id' => $found1->id,
+        'user_id' => $claimant->id,
+        'lost_item_id' => $lostItem->id,
+    ]);
+    $claim2 = Claim::factory()->create([
+        'item_id' => $found2->id,
+        'user_id' => $claimant->id,
+        'lost_item_id' => $lostItem->id,
+    ]);
+
+    // Approving claim1 matches lostItem and auto-rejects competing claim2 linked to same lostItem
+    $this->actingAs($satpam)
+        ->post(route('satpam.claims.review', $claim1), [
+            'decision' => 'approve',
+            'pickup_information' => 'Ambil di Pos Utama.',
+        ])
+        ->assertRedirect(route('satpam.claims.show', $claim1));
+
+    expect($lostItem->fresh()->lifecycle_status)->toBe(ItemLifecycleStatus::Matched)
+        ->and($claim2->fresh()->status)->toBe(ClaimStatus::Rejected);
+});
+
+test('satpam can follow up handover dispute without faking user receipt confirmation', function () {
+    $claimant = User::factory()->create();
+    $satpam = User::factory()->satpam()->create();
+    $storedItem = Item::factory()->stored()->create();
+
+    $claim = Claim::factory()->create([
+        'item_id' => $storedItem->id,
+        'user_id' => $claimant->id,
+    ]);
+
+    $this->actingAs($satpam)
+        ->post(route('satpam.claims.review', $claim), [
+            'decision' => 'approve',
+            'pickup_information' => 'Pos Utama.',
+        ])->assertRedirect();
+
+    $this->actingAs($satpam)
+        ->post(route('satpam.handovers.store', $claim), ['notes' => 'Diserahkan.'])
+        ->assertRedirect();
+
+    // User reports dispute
+    $this->actingAs($claimant)
+        ->post(route('user.claims.dispute', $claim), [
+            'dispute_reason' => 'Charger laptop tidak ada di dalam tas saat dicek.',
+        ])->assertRedirect();
+
+    $handover = $claim->fresh()->handover;
+    expect($handover->isDisputed())->toBeTrue();
+
+    // Satpam resolves dispute with notes, WITHOUT faking recipient_confirmed_at
+    $this->actingAs($satpam)
+        ->post(route('satpam.handovers.resolve-dispute', $handover), [
+            'resolution_notes' => 'Charger ditemukan di loker terpisah dan telah diserahkan susulan.',
+        ])->assertRedirect(route('satpam.handovers.index'));
+
+    $handover->refresh();
+    expect($handover->dispute_resolved_at)->not->toBeNull()
+        ->and($handover->dispute_resolved_by)->toBe($satpam->id)
+        ->and($handover->recipient_confirmed_at)->toBeNull()
+        ->and($claim->fresh()->status)->toBe(ClaimStatus::Approved);
+
+    // User then confirms receipt
+    $this->actingAs($claimant)
+        ->post(route('user.claims.confirm', $claim))
+        ->assertRedirect();
+
+    expect($claim->fresh()->status)->toBe(ClaimStatus::Completed)
+        ->and($storedItem->fresh()->lifecycle_status)->toBe(ItemLifecycleStatus::Returned);
+});

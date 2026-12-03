@@ -13,7 +13,7 @@
 @section('content')
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
-            @foreach (['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $key => $label)
+            @foreach (['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'cancelled' => 'Dibatalkan'] as $key => $label)
                 <a
                     href="{{ route('satpam.verifications.index', ['status' => $key, 'type' => $type]) }}"
                     class="rounded-lg border px-3.5 py-2 text-xs font-semibold {{ $status === $key ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700' }}"
@@ -60,11 +60,15 @@
                                     <x-badge :variant="$item->type->badgeVariant()">{{ $item->type->label() }}</x-badge>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <x-badge :variant="$item->verification_status->badgeVariant()">{{ $item->verification_status->label() }}</x-badge>
+                                    @if ($item->isCancelled())
+                                        <x-badge variant="neutral">{{ $item->lifecycle_status->label() }}</x-badge>
+                                    @else
+                                        <x-badge :variant="$item->verification_status->badgeVariant()">{{ $item->verification_status->label() }}</x-badge>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4 text-right">
                                     <a href="{{ route('satpam.verifications.show', $item) }}" class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
-                                        Periksa
+                                        {{ $item->isCancelled() ? 'Detail' : 'Periksa' }}
                                     </a>
                                 </td>
                             </tr>

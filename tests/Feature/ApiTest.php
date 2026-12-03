@@ -121,7 +121,8 @@ test('api end-to-end item report, satpam verification and storage, claim, handov
     $this->withToken($adminToken)
         ->getJson('/api/admin/statistics')
         ->assertOk()
-        ->assertJsonPath('data.returned_items', 1);
+        ->assertJsonPath('data.returned_found_items', 1)
+        ->assertJsonPath('data.completed_claims', 1);
 
     // Logout revokes token
     $this->app['auth']->forgetGuards();

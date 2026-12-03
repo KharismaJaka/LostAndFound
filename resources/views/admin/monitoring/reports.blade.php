@@ -33,11 +33,12 @@
         </a>
     </div>
 
-    <section class="mb-6 grid gap-4 sm:grid-cols-4">
+    <section class="mb-6 grid gap-4 sm:grid-cols-5">
         <x-stat-card label="Total Periode Ini" :value="$summary['total']" icon="clipboard" tone="blue" />
         <x-stat-card label="Barang Hilang" :value="$summary['lost']" icon="search" tone="amber" />
         <x-stat-card label="Barang Temuan" :value="$summary['found']" icon="archive" tone="blue" />
-        <x-stat-card label="Selesai / Kembali" :value="$summary['resolved']" icon="check-circle" tone="emerald" />
+        <x-stat-card label="Temuan Dikembalikan" :value="$summary['returned_found']" icon="check-circle" tone="emerald" />
+        <x-stat-card label="Hilang Diselesaikan" :value="$summary['resolved_lost']" icon="check-circle" tone="slate" />
     </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">

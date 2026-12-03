@@ -217,6 +217,22 @@
             },
             "url": "{{base_url}}/satpam/claims/3/handover"
           }
+        },
+        {
+          "name": "Resolve Handover Dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dispute_resolution_notes\": \"Penerima telah dihubungi kembali dan verifikasi fisik ulang selesai dilakukan di Pos Satpam.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/satpam/handovers/1/resolve-dispute"
+          }
         }
       ]
     },

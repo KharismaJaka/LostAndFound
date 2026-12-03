@@ -1,0 +1,25 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	log {
+		output stderr
+		format json
+		level INFO
+	}
+
+	frankenphp
+}
+
+:{$PORT:8080} {
+	root * /app/public
+	encode zstd br gzip
+
+	file_server {
+		hide .git
+		hide .env*
+	}
+
+	php_server
+}

@@ -46,12 +46,14 @@ class ItemController extends Controller
             $query->where('location_id', $locationId);
         }
 
-        if ($dateFrom = $request->query('date_from')) {
-            $query->whereDate('event_date', '>=', $dateFrom);
+        if ($request->filled('date_from')) {
+            $request->validate(['date_from' => ['date_format:Y-m-d']]);
+            $query->whereDate('event_date', '>=', $request->query('date_from'));
         }
 
-        if ($dateTo = $request->query('date_to')) {
-            $query->whereDate('event_date', '<=', $dateTo);
+        if ($request->filled('date_to')) {
+            $request->validate(['date_to' => ['date_format:Y-m-d']]);
+            $query->whereDate('event_date', '<=', $request->query('date_to'));
         }
 
         $items = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(12);

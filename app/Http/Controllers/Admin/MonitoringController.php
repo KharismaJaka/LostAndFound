@@ -34,11 +34,11 @@ class MonitoringController extends Controller
             }
         }
 
-        if ($from = $request->query('date_from')) {
+        if ($from = $this->parseDateQuery($request->query('date_from'))) {
             $query->whereDate('event_date', '>=', $from);
         }
 
-        if ($to = $request->query('date_to')) {
+        if ($to = $this->parseDateQuery($request->query('date_to'))) {
             $query->whereDate('event_date', '<=', $to);
         }
 
@@ -64,12 +64,22 @@ class MonitoringController extends Controller
 
     public function handovers(Request $request): View
     {
-        $handovers = Handover::query()
-            ->with(['item.category', 'claim', 'officer', 'recipient', 'storageLocation'])
-            ->latest('handed_over_at')
-            ->paginate(15);
+        $status = $request->query('status', 'all');
 
-        return view('admin.monitoring.handovers', compact('handovers'));
+        $query = Handover::query()
+            ->with(['item.category', 'claim', 'officer', 'recipient', 'disputeResolver', 'storageLocation']);
+
+        if ($status === 'unconfirmed') {
+            $query->whereNull('recipient_confirmed_at')->whereNull('disputed_at');
+        } elseif ($status === 'disputed') {
+            $query->whereNotNull('disputed_at')->whereNull('recipient_confirmed_at');
+        } elseif ($status === 'confirmed') {
+            $query->whereNotNull('recipient_confirmed_at');
+        }
+
+        $handovers = $query->latest('handed_over_at')->paginate(15)->withQueryString();
+
+        return view('admin.monitoring.handovers', compact('handovers', 'status'));
     }
 
     public function activityLogs(Request $request): View
@@ -86,11 +96,11 @@ class MonitoringController extends Controller
             }
         }
 
-        if ($from = $request->query('date_from')) {
+        if ($from = $this->parseDateQuery($request->query('date_from'))) {
             $query->whereDate('created_at', '>=', $from);
         }
 
-        if ($to = $request->query('date_to')) {
+        if ($to = $this->parseDateQuery($request->query('date_to'))) {
             $query->whereDate('created_at', '<=', $to);
         }
 
@@ -107,8 +117,8 @@ class MonitoringController extends Controller
 
     public function reports(Request $request): View
     {
-        $dateFrom = $request->query('date_from', now()->startOfMonth()->toDateString());
-        $dateTo = $request->query('date_to', now()->toDateString());
+        $dateFrom = $this->parseDateQuery($request->query('date_from')) ?? now()->startOfMonth()->toDateString();
+        $dateTo = $this->parseDateQuery($request->query('date_to')) ?? now()->toDateString();
 
         $itemsQuery = Item::query()
             ->with(['category', 'location', 'storageLocation', 'user'])
@@ -121,7 +131,8 @@ class MonitoringController extends Controller
             'total' => (clone $itemsQuery)->count(),
             'lost' => (clone $itemsQuery)->where('type', ItemType::Lost->value)->count(),
             'found' => (clone $itemsQuery)->where('type', ItemType::Found->value)->count(),
-            'resolved' => (clone $itemsQuery)->whereIn('lifecycle_status', ['resolved', 'returned'])->count(),
+            'returned_found' => (clone $itemsQuery)->where('type', ItemType::Found->value)->where('lifecycle_status', 'returned')->count(),
+            'resolved_lost' => (clone $itemsQuery)->where('type', ItemType::Lost->value)->where('lifecycle_status', 'resolved')->count(),
         ];
 
         return view('admin.monitoring.reports', compact('items', 'summary', 'dateFrom', 'dateTo'));
@@ -129,8 +140,8 @@ class MonitoringController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $dateFrom = $request->query('date_from', now()->startOfMonth()->toDateString());
-        $dateTo = $request->query('date_to', now()->toDateString());
+        $dateFrom = $this->parseDateQuery($request->query('date_from')) ?? now()->startOfMonth()->toDateString();
+        $dateTo = $this->parseDateQuery($request->query('date_to')) ?? now()->toDateString();
 
         $items = Item::query()
             ->with(['category', 'location', 'storageLocation', 'user', 'verifier'])
@@ -143,7 +154,6 @@ class MonitoringController extends Controller
 
         return response()->streamDownload(function () use ($items): void {
             $handle = fopen('php://output', 'w');
-            // UTF-8 BOM for clean Excel opening
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
@@ -158,7 +168,7 @@ class MonitoringController extends Controller
                 'Pelapor',
                 'Status Verifikasi',
                 'Status Siklus',
-                'Tanggal Dibuat',
+                'Tanggal Dibuat (WIB)',
             ]);
 
             foreach ($items as $item) {
@@ -182,5 +192,16 @@ class MonitoringController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function parseDateQuery(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $value);
+
+        return $date && $date->format('Y-m-d') === $value ? $value : null;
     }
 }

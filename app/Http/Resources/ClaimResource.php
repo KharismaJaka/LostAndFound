@@ -43,6 +43,8 @@ class ClaimResource extends JsonResource
                 'recipient_confirmed_at' => $this->handover->recipient_confirmed_at?->toIso8601String(),
                 'disputed_at' => $this->handover->disputed_at?->toIso8601String(),
                 'dispute_reason' => $this->handover->dispute_reason,
+                'dispute_resolved_at' => $this->handover->dispute_resolved_at?->toIso8601String(),
+                'dispute_resolution_notes' => $this->handover->dispute_resolution_notes,
                 'notes' => $this->handover->notes,
             ] : null),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -75,7 +75,9 @@ class ReportController extends Controller
 
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
-        $this->itemService->updateReport(
+        $wasApproved = $item->verification_status === \App\Enums\VerificationStatus::Approved;
+
+        $updated = $this->itemService->updateReport(
             $item,
             $request->user(),
             $request->validated(),
@@ -83,8 +85,12 @@ class ReportController extends Controller
             $request->validated('remove_images', []),
         );
 
-        return redirect()->route('items.show', $item)
-            ->with('success', 'Laporan berhasil diperbarui.');
+        $message = $wasApproved && $updated->verification_status === \App\Enums\VerificationStatus::Pending
+            ? 'Perubahan penting tersimpan. Laporan dikembalikan ke status menunggu verifikasi ulang Satpam.'
+            : 'Laporan berhasil diperbarui.';
+
+        return redirect()->route('items.show', $updated)
+            ->with('success', $message);
     }
 
     public function cancel(Request $request, Item $item): RedirectResponse

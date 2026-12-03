@@ -3,25 +3,23 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\AccountStatus;
-use App\Enums\ClaimStatus;
-use App\Enums\ItemLifecycleStatus;
-use App\Enums\ItemType;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Http\Requests\Admin\VerifyUserRequest;
 use App\Http\Resources\UserResource;
-use App\Models\Claim;
-use App\Models\Item;
 use App\Models\User;
 use App\Services\AccountService;
+use App\Services\StatisticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AdminController extends Controller
 {
-    public function __construct(private AccountService $accountService) {}
+    public function __construct(
+        private AccountService $accountService,
+        private StatisticsService $statistics,
+    ) {}
 
     public function users(Request $request): AnonymousResourceCollection
     {
@@ -73,18 +71,7 @@ class AdminController extends Controller
     public function statistics(): JsonResponse
     {
         return response()->json([
-            'data' => [
-                'total_users' => User::query()->role(UserRole::User)->count(),
-                'total_satpam' => User::query()->role(UserRole::Satpam)->count(),
-                'pending_users' => User::query()->role(UserRole::User)->where('status', AccountStatus::Pending->value)->count(),
-                'total_items' => Item::query()->count(),
-                'lost_items' => Item::query()->where('type', ItemType::Lost->value)->count(),
-                'found_items' => Item::query()->where('type', ItemType::Found->value)->count(),
-                'active_claims' => Claim::query()->whereIn('status', [ClaimStatus::Pending->value, ClaimStatus::Approved->value])->count(),
-                'returned_items' => Item::query()
-                    ->whereIn('lifecycle_status', [ItemLifecycleStatus::Returned->value, ItemLifecycleStatus::Resolved->value])
-                    ->count(),
-            ],
+            'data' => $this->statistics->adminSummary(),
         ]);
     }
 }

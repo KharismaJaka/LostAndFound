@@ -34,7 +34,20 @@ class ClaimService
         }
 
         return DB::transaction(function () use ($item, $claimant, $data, $evidences): Claim {
-            $lockedItem = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $lostItemId = ! empty($data['lost_item_id']) ? (int) $data['lost_item_id'] : null;
+
+            $itemIds = array_values(array_unique(array_filter([$item->id, $lostItemId])));
+            sort($itemIds);
+
+            $lockedItems = Item::query()
+                ->whereIn('id', $itemIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            /** @var Item $lockedItem */
+            $lockedItem = $lockedItems->get($item->id) ?? throw new DomainException('Barang temuan tidak ditemukan.', 404);
 
             if (! $lockedItem->isFound()) {
                 throw new DomainException('Klaim kepemilikan hanya dapat diajukan untuk barang temuan.');
@@ -58,9 +71,9 @@ class ClaimService
                 throw new DomainException('Anda sudah memiliki pengajuan klaim aktif untuk barang ini.', 409);
             }
 
-            $lostItemId = $data['lost_item_id'] ?? null;
             if ($lostItemId) {
-                $lostItem = Item::query()->find($lostItemId);
+                /** @var Item|null $lostItem */
+                $lostItem = $lockedItems->get($lostItemId);
                 if (
                     ! $lostItem
                     || $lostItem->user_id !== $claimant->id
@@ -68,7 +81,16 @@ class ClaimService
                     || $lostItem->verification_status !== VerificationStatus::Approved
                     || $lostItem->lifecycle_status !== ItemLifecycleStatus::Searching
                 ) {
-                    throw new DomainException('Laporan kehilangan yang ditautkan tidak valid.');
+                    throw new DomainException('Laporan kehilangan yang ditautkan tidak valid atau tidak sedang aktif.');
+                }
+
+                $lostAlreadyMatched = Claim::query()
+                    ->where('lost_item_id', $lostItem->id)
+                    ->whereIn('status', [ClaimStatus::Approved->value, ClaimStatus::Completed->value])
+                    ->exists();
+
+                if ($lostAlreadyMatched) {
+                    throw new DomainException('Laporan kehilangan tersebut sudah dipasangkan dengan klaim yang disetujui.', 409);
                 }
             }
 
@@ -120,8 +142,21 @@ class ClaimService
         }
 
         return DB::transaction(function () use ($claim, $satpam, $approve, $pickupInformation, $rejectionReason): Claim {
-            $lockedItem = Item::query()->whereKey($claim->item_id)->lockForUpdate()->firstOrFail();
+            // Consistent lock ordering: Item rows ascending by ID -> Claim
+            $itemIds = array_values(array_unique(array_filter([$claim->item_id, $claim->lost_item_id])));
+            sort($itemIds);
+
+            $lockedItems = Item::query()
+                ->whereIn('id', $itemIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             $lockedClaim = Claim::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();
+
+            /** @var Item $lockedItem */
+            $lockedItem = $lockedItems->get($lockedClaim->item_id) ?? throw new DomainException('Barang temuan tidak ditemukan.', 404);
 
             if ($lockedClaim->status !== ClaimStatus::Pending) {
                 throw new DomainException('Klaim ini sudah diperiksa sebelumnya.', 409);
@@ -145,6 +180,55 @@ class ClaimService
                     throw new DomainException('Sudah terdapat klaim yang disetujui untuk barang ini.', 409);
                 }
 
+                if ($lockedClaim->lost_item_id) {
+                    /** @var Item|null $lostItem */
+                    $lostItem = $lockedItems->get($lockedClaim->lost_item_id)
+                        ?? Item::query()->whereKey($lockedClaim->lost_item_id)->lockForUpdate()->first();
+
+                    if (
+                        ! $lostItem
+                        || $lostItem->user_id !== $lockedClaim->user_id
+                        || ! $lostItem->isLost()
+                        || $lostItem->verification_status !== VerificationStatus::Approved
+                        || $lostItem->lifecycle_status !== ItemLifecycleStatus::Searching
+                    ) {
+                        throw new DomainException('Laporan kehilangan yang ditautkan sudah dibatalkan, diselesaikan, atau tidak aktif.', 409);
+                    }
+
+                    $lostClaimConflict = Claim::query()
+                        ->where('lost_item_id', $lostItem->id)
+                        ->whereKeyNot($lockedClaim->id)
+                        ->whereIn('status', [ClaimStatus::Approved->value, ClaimStatus::Completed->value])
+                        ->exists();
+
+                    if ($lostClaimConflict) {
+                        throw new DomainException('Laporan kehilangan tertaut sudah dipasangkan dengan klaim lain yang disetujui.', 409);
+                    }
+
+                    $lostItem->update([
+                        'lifecycle_status' => ItemLifecycleStatus::Matched,
+                    ]);
+
+                    // Auto-reject other pending claims referencing the same lost item
+                    $competingLostClaims = Claim::query()
+                        ->with('user', 'item')
+                        ->where('lost_item_id', $lostItem->id)
+                        ->whereKeyNot($lockedClaim->id)
+                        ->where('status', ClaimStatus::Pending->value)
+                        ->get();
+
+                    foreach ($competingLostClaims as $competing) {
+                        $competing->update([
+                            'status' => ClaimStatus::Rejected,
+                            'reviewed_by' => $satpam->id,
+                            'reviewed_at' => now(),
+                            'rejection_reason' => 'Laporan kehilangan tertaut sudah dipasangkan dengan klaim lain yang disetujui.',
+                        ]);
+
+                        $competing->user->notify(new ClaimReviewedNotification($competing));
+                    }
+                }
+
                 $lockedClaim->update([
                     'status' => ClaimStatus::Approved,
                     'reviewed_by' => $satpam->id,
@@ -157,14 +241,7 @@ class ClaimService
                     'lifecycle_status' => ItemLifecycleStatus::AwaitingPickup,
                 ]);
 
-                if ($lockedClaim->lost_item_id) {
-                    Item::query()
-                        ->whereKey($lockedClaim->lost_item_id)
-                        ->where('lifecycle_status', ItemLifecycleStatus::Searching->value)
-                        ->update(['lifecycle_status' => ItemLifecycleStatus::Matched->value]);
-                }
-
-                // Auto-reject competing pending claims cleanly
+                // Auto-reject competing pending claims on the same found item
                 $otherPendingClaims = Claim::query()
                     ->with('user', 'item')
                     ->where('item_id', $lockedItem->id)
@@ -218,8 +295,20 @@ class ClaimService
     public function cancelClaim(Claim $claim, User $actor): Claim
     {
         return DB::transaction(function () use ($claim, $actor): Claim {
+            $itemIds = array_values(array_unique(array_filter([$claim->item_id, $claim->lost_item_id])));
+            sort($itemIds);
+
+            $lockedItems = Item::query()
+                ->whereIn('id', $itemIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             $lockedClaim = Claim::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();
-            $lockedItem = Item::query()->whereKey($lockedClaim->item_id)->lockForUpdate()->firstOrFail();
+
+            /** @var Item $lockedItem */
+            $lockedItem = $lockedItems->get($lockedClaim->item_id);
 
             if ($actor->isUser()) {
                 if ($lockedClaim->user_id !== $actor->id) {
@@ -253,10 +342,13 @@ class ClaimService
                 ]);
 
                 if ($lockedClaim->lost_item_id) {
-                    Item::query()
-                        ->whereKey($lockedClaim->lost_item_id)
-                        ->where('lifecycle_status', ItemLifecycleStatus::Matched->value)
-                        ->update(['lifecycle_status' => ItemLifecycleStatus::Searching->value]);
+                    /** @var Item|null $lostItem */
+                    $lostItem = $lockedItems->get($lockedClaim->lost_item_id);
+                    if ($lostItem && $lostItem->lifecycle_status === ItemLifecycleStatus::Matched) {
+                        $lostItem->update([
+                            'lifecycle_status' => ItemLifecycleStatus::Searching,
+                        ]);
+                    }
                 }
 
                 $lockedClaim->user->notify(new ClaimReviewedNotification($lockedClaim->load('item')));

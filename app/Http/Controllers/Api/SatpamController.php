@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Claim\ReviewClaimRequest;
+use App\Http\Requests\Handover\ResolveDisputeRequest;
 use App\Http\Requests\Handover\StoreHandoverRequest;
 use App\Http\Requests\Item\ReceiveItemRequest;
 use App\Http\Requests\Item\VerifyItemRequest;
 use App\Http\Resources\ClaimResource;
 use App\Http\Resources\ItemResource;
 use App\Models\Claim;
+use App\Models\Handover;
 use App\Models\Item;
 use App\Services\ClaimService;
 use App\Services\HandoverService;
@@ -31,7 +32,7 @@ class SatpamController extends Controller
     {
         $items = Item::query()
             ->with(['category', 'location', 'user', 'images'])
-            ->where('verification_status', VerificationStatus::Pending->value)
+            ->pendingVerification()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(12);
@@ -115,5 +116,19 @@ class SatpamController extends Controller
             'data' => new ClaimResource($claim->fresh(['item', 'user', 'handover'])),
             'handed_over_at' => $handover->handed_over_at?->toIso8601String(),
         ], 201);
+    }
+
+    public function resolveDispute(ResolveDisputeRequest $request, Handover $handover): JsonResponse
+    {
+        $resolved = $this->handoverService->resolveDispute(
+            $handover,
+            $request->user(),
+            $request->validated('resolution_notes'),
+        );
+
+        return response()->json([
+            'message' => 'Tindak lanjut sengketa berhasil dicatat. Menunggu konfirmasi ulang dari penerima.',
+            'data' => new ClaimResource($resolved->claim->load(['item', 'user', 'handover'])),
+        ]);
     }
 }

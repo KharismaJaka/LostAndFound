@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\Claim;
 use App\Models\ClaimEvidence;
+use App\Models\Handover;
 use App\Models\Item;
 use App\Models\User;
 use App\Policies\ClaimPolicy;
+use App\Policies\HandoverPolicy;
 use App\Policies\ItemPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Item::class, ItemPolicy::class);
         Gate::policy(Claim::class, ClaimPolicy::class);
+        Gate::policy(Handover::class, HandoverPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
         Gate::define('download-claim-evidence', function (User $user, ClaimEvidence $evidence): bool {

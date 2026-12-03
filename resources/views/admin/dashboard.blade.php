@@ -10,16 +10,16 @@
 @section('content')
     <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card label="Total Pengguna" :value="$stats['total_users']" hint="Akun role User" icon="users" tone="blue" :href="route('admin.users.index')" />
-        <x-stat-card label="Total Satpam" :value="$stats['total_satpam']" hint="Petugas keamanan aktif/nonaktif" icon="shield" tone="slate" :href="route('admin.satpam.index')" />
+        <x-stat-card label="Total Satpam" :value="$stats['total_satpam']" hint="Petugas keamanan" icon="shield" tone="slate" :href="route('admin.satpam.index')" />
         <x-stat-card label="Menunggu Verifikasi" :value="$stats['pending_users']" hint="Pendaftaran akun baru" icon="clock" tone="amber" :href="route('admin.users.verifications')" />
         <x-stat-card label="Total Laporan" :value="$stats['total_items']" hint="{{ $stats['lost_items'] }} hilang • {{ $stats['found_items'] }} temuan" icon="clipboard" tone="blue" :href="route('admin.monitoring.items')" />
     </section>
 
     <section class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <x-stat-card label="Laporan Kehilangan" :value="$stats['lost_items']" icon="search" tone="amber" :href="route('admin.monitoring.items', ['type' => 'lost'])" />
-        <x-stat-card label="Laporan Penemuan" :value="$stats['found_items']" icon="archive" tone="blue" :href="route('admin.monitoring.items', ['type' => 'found'])" />
-        <x-stat-card label="Klaim Aktif" :value="$stats['active_claims']" hint="Menunggu & siap diambil" icon="check-circle" tone="amber" :href="route('admin.monitoring.claims')" />
-        <x-stat-card label="Berhasil Diselesaikan" :value="$stats['returned_items']" hint="Tingkat penyelesaian {{ $resolutionRate }}%" icon="handover" tone="emerald" :href="route('admin.monitoring.handovers')" />
+        <x-stat-card label="Temuan Dikembalikan" :value="$stats['returned_found_items']" hint="Rasio kembali {{ $stats['found_return_rate'] }}% dari barang temuan" icon="check-circle" tone="emerald" :href="route('admin.monitoring.handovers')" />
+        <x-stat-card label="Hilang Diselesaikan" :value="$stats['resolved_lost_items']" hint="{{ $stats['matched_resolved_lost_items'] }} via klaim • {{ $stats['self_resolved_lost_items'] }} mandiri" icon="search" tone="blue" :href="route('admin.monitoring.items', ['type' => 'lost'])" />
+        <x-stat-card label="Klaim Selesai / Aktif" :value="$stats['completed_claims']" hint="{{ $stats['active_claims'] }} klaim sedang aktif" icon="handover" tone="emerald" :href="route('admin.monitoring.claims')" />
+        <x-stat-card label="Sengketa Aktif" :value="$stats['disputed_handovers']" hint="Kendala serah terima belum selesai" icon="x-circle" tone="red" :href="route('admin.monitoring.handovers', ['status' => 'disputed'])" />
     </section>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-12">

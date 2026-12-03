@@ -17,6 +17,9 @@ class Handover extends Model
         'recipient_confirmed_at',
         'disputed_at',
         'dispute_reason',
+        'dispute_resolved_at',
+        'dispute_resolved_by',
+        'dispute_resolution_notes',
         'notes',
     ];
 
@@ -26,6 +29,7 @@ class Handover extends Model
             'handed_over_at' => 'datetime',
             'recipient_confirmed_at' => 'datetime',
             'disputed_at' => 'datetime',
+            'dispute_resolved_at' => 'datetime',
         ];
     }
 
@@ -49,6 +53,11 @@ class Handover extends Model
         return $this->belongsTo(User::class, 'recipient_id');
     }
 
+    public function disputeResolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dispute_resolved_by');
+    }
+
     public function storageLocation(): BelongsTo
     {
         return $this->belongsTo(StorageLocation::class);
@@ -61,6 +70,13 @@ class Handover extends Model
 
     public function isDisputed(): bool
     {
-        return $this->disputed_at !== null;
+        return $this->disputed_at !== null
+            && $this->dispute_resolved_at === null
+            && $this->recipient_confirmed_at === null;
+    }
+
+    public function isDisputeResolved(): bool
+    {
+        return $this->disputed_at !== null && $this->dispute_resolved_at !== null;
     }
 }

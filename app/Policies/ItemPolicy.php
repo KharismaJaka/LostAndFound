@@ -56,7 +56,8 @@ class ItemPolicy
     {
         return $user->isActive()
             && $user->isSatpam()
-            && $item->verification_status === VerificationStatus::Pending;
+            && $item->verification_status === VerificationStatus::Pending
+            && ! $item->isCancelled();
     }
 
     public function receive(User $user, Item $item): bool

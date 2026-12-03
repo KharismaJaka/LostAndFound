@@ -12,6 +12,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Notifications\HandoverConfirmedNotification;
 use App\Notifications\HandoverDisputedNotification;
+use App\Notifications\HandoverDisputeResolvedNotification;
 use App\Notifications\HandoverRecordedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -27,8 +28,9 @@ class HandoverService
         }
 
         return DB::transaction(function () use ($claim, $officer, $notes): Handover {
+            // Consistent lock ordering: Item -> Claim
+            $lockedItem = Item::query()->whereKey($claim->item_id)->lockForUpdate()->firstOrFail();
             $lockedClaim = Claim::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();
-            $lockedItem = Item::query()->whereKey($lockedClaim->item_id)->lockForUpdate()->firstOrFail();
 
             if ($lockedClaim->status !== ClaimStatus::Approved) {
                 throw new DomainException('Barang hanya dapat diserahterimakan untuk klaim yang sudah disetujui.');
@@ -73,9 +75,22 @@ class HandoverService
     public function confirmReceipt(Claim $claim, User $recipient): Handover
     {
         return DB::transaction(function () use ($claim, $recipient): Handover {
+            // Consistent lock ordering: Items ascending -> Claim -> Handover
+            $itemIds = array_values(array_unique(array_filter([$claim->item_id, $claim->lost_item_id])));
+            sort($itemIds);
+
+            $lockedItems = Item::query()
+                ->whereIn('id', $itemIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             $lockedClaim = Claim::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();
-            $lockedItem = Item::query()->whereKey($lockedClaim->item_id)->lockForUpdate()->firstOrFail();
             $handover = Handover::query()->where('claim_id', $lockedClaim->id)->lockForUpdate()->first();
+
+            /** @var Item $lockedItem */
+            $lockedItem = $lockedItems->get($lockedClaim->item_id);
 
             if ($lockedClaim->user_id !== $recipient->id) {
                 throw new DomainException('Anda tidak berhak mengonfirmasi penerimaan barang ini.', 403);
@@ -91,8 +106,6 @@ class HandoverService
 
             $handover->update([
                 'recipient_confirmed_at' => now(),
-                'disputed_at' => null,
-                'dispute_reason' => null,
             ]);
 
             $lockedClaim->update([
@@ -104,9 +117,11 @@ class HandoverService
             ]);
 
             if ($lockedClaim->lost_item_id) {
-                Item::query()
-                    ->whereKey($lockedClaim->lost_item_id)
-                    ->update(['lifecycle_status' => ItemLifecycleStatus::Resolved->value]);
+                /** @var Item|null $lostItem */
+                $lostItem = $lockedItems->get($lockedClaim->lost_item_id);
+                if ($lostItem && $lostItem->lifecycle_status !== ItemLifecycleStatus::Cancelled) {
+                    $lostItem->update(['lifecycle_status' => ItemLifecycleStatus::Resolved]);
+                }
             }
 
             $this->activityLog->log(
@@ -146,6 +161,9 @@ class HandoverService
             $handover->update([
                 'disputed_at' => now(),
                 'dispute_reason' => $reason,
+                'dispute_resolved_at' => null,
+                'dispute_resolved_by' => null,
+                'dispute_resolution_notes' => null,
             ]);
 
             $this->activityLog->log(
@@ -166,6 +184,53 @@ class HandoverService
             }
 
             return $handover->fresh();
+        });
+    }
+
+    /**
+     * Satpam follows up a handover dispute and asks the recipient to re-confirm receipt.
+     * Satpam NEVER sets recipient_confirmed_at on behalf of the user.
+     */
+    public function resolveDispute(Handover $handover, User $satpam, string $resolutionNotes): Handover
+    {
+        if (! $satpam->isSatpam()) {
+            throw new DomainException('Hanya Satpam yang dapat menindaklanjuti sengketa serah terima.', 403);
+        }
+
+        return DB::transaction(function () use ($handover, $satpam, $resolutionNotes): Handover {
+            $lockedHandover = Handover::query()->whereKey($handover->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedHandover->recipient_confirmed_at !== null) {
+                throw new DomainException('Serah terima sudah dikonfirmasi penerima.', 409);
+            }
+
+            if ($lockedHandover->disputed_at === null) {
+                throw new DomainException('Tidak ada laporan sengketa pada serah terima ini.');
+            }
+
+            if ($lockedHandover->dispute_resolved_at !== null) {
+                throw new DomainException('Sengketa serah terima ini sudah ditindaklanjuti sebelumnya.', 409);
+            }
+
+            $lockedHandover->update([
+                'dispute_resolved_at' => now(),
+                'dispute_resolved_by' => $satpam->id,
+                'dispute_resolution_notes' => $resolutionNotes,
+            ]);
+
+            $lockedHandover->load(['item', 'recipient']);
+
+            $this->activityLog->log(
+                $satpam,
+                'handover.dispute_resolved',
+                $lockedHandover,
+                "Satpam {$satpam->name} menindaklanjuti sengketa serah terima \"{$lockedHandover->item->name}\" dan meminta konfirmasi ulang dari {$lockedHandover->recipient->name}.",
+                ['resolution_notes' => $resolutionNotes],
+            );
+
+            $lockedHandover->recipient->notify(new HandoverDisputeResolvedNotification($lockedHandover));
+
+            return $lockedHandover->fresh(['item', 'recipient', 'disputeResolver']);
         });
     }
 }

@@ -39,6 +39,7 @@ Route::middleware('throttle:api')->group(function () {
             Route::get('/claims', [SatpamController::class, 'claims']);
             Route::patch('/claims/{claim}/review', [SatpamController::class, 'reviewClaim']);
             Route::post('/claims/{claim}/handover', [SatpamController::class, 'handover']);
+            Route::post('/handovers/{handover}/resolve-dispute', [SatpamController::class, 'resolveDispute']);
         });
 
         Route::middleware('role:admin')->prefix('admin')->group(function () {

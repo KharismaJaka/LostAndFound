@@ -8,13 +8,15 @@
 @endsection
 
 @section('content')
-    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card label="Menunggu Verifikasi" :value="$counts['pending_verifications']" hint="Laporan perlu diperiksa" icon="shield" tone="amber" :href="route('satpam.verifications.index')" />
         <x-stat-card label="Menunggu Penyerahan" :value="$counts['awaiting_deposit']" hint="Barang temuan belum diterima fisik" icon="archive" tone="blue" :href="route('satpam.storage.awaiting')" />
         <x-stat-card label="Sedang Disimpan" :value="$counts['stored_items']" hint="Barang aktif di Pos Satpam" icon="clipboard" tone="slate" :href="route('satpam.storage.index')" />
         <x-stat-card label="Klaim Menunggu" :value="$counts['pending_claims']" hint="Klaim perlu diverifikasi" icon="check-circle" tone="amber" :href="route('satpam.claims.index')" />
         <x-stat-card label="Menunggu Pengambilan" :value="$counts['awaiting_pickup']" hint="Siap diserahterimakan" icon="handover" tone="blue" :href="route('satpam.handovers.index')" />
-        <x-stat-card label="Belum Dikonfirmasi" :value="$counts['unconfirmed_handovers']" hint="Menunggu konfirmasi pemilik" icon="clock" tone="emerald" :href="route('satpam.handovers.index')" />
+        <x-stat-card label="Belum Dikonfirmasi" :value="$counts['unconfirmed_handovers']" hint="Menunggu konfirmasi pemilik" icon="clock" tone="slate" :href="route('satpam.handovers.index')" />
+        <x-stat-card label="Sengketa Aktif" :value="$counts['disputed_handovers']" hint="Kendala perlu tindak lanjut" icon="x-circle" tone="red" :href="route('satpam.handovers.index')" />
+        <x-stat-card label="Temuan Dikembalikan" :value="$counts['returned_found_items']" hint="{{ $counts['completed_claims'] }} klaim selesai" icon="check-circle" tone="emerald" :href="route('satpam.handovers.index')" />
     </section>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-2">

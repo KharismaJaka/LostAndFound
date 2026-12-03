@@ -14,6 +14,13 @@
 
 @section('content')
     <div class="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        @if ($item->verification_status === \App\Enums\VerificationStatus::Approved)
+            <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p class="font-semibold">Perhatian Verifikasi Ulang</p>
+                <p class="mt-1">Laporan ini sudah diverifikasi oleh Satpam. Jika Anda mengubah informasi penting (nama barang, kategori, lokasi, tanggal, deskripsi, ciri rahasia, atau foto), status laporan akan kembali ke <strong>Menunggu Verifikasi</strong> hingga diperiksa ulang oleh Satpam.</p>
+            </div>
+        @endif
+
         <form action="{{ route('user.reports.update', $item) }}" method="POST" enctype="multipart/form-data" data-loading-form class="space-y-5">
             @csrf
             @method('PUT')

@@ -110,6 +110,12 @@ class Item extends Model
         return $query->where('verification_status', VerificationStatus::Approved->value);
     }
 
+    public function scopePendingVerification(Builder $query): Builder
+    {
+        return $query->where('verification_status', VerificationStatus::Pending->value)
+            ->where('lifecycle_status', '!=', ItemLifecycleStatus::Cancelled->value);
+    }
+
     /**
      * Public catalog items:
      * - Must be approved by Satpam.
@@ -156,6 +162,11 @@ class Item extends Model
         return $this->type === ItemType::Found;
     }
 
+    public function isCancelled(): bool
+    {
+        return $this->lifecycle_status === ItemLifecycleStatus::Cancelled;
+    }
+
     public function isAvailableForClaim(): bool
     {
         return $this->isFound()
@@ -165,6 +176,10 @@ class Item extends Model
 
     public function isEditableByOwner(): bool
     {
+        if ($this->isCancelled() || $this->verification_status === VerificationStatus::Rejected) {
+            return false;
+        }
+
         if ($this->verification_status === VerificationStatus::Pending) {
             return true;
         }
@@ -183,14 +198,13 @@ class Item extends Model
 
     public function isCancellableByOwner(): bool
     {
-        if ($this->verification_status === VerificationStatus::Rejected) {
+        if ($this->isCancelled() || $this->verification_status === VerificationStatus::Rejected) {
             return false;
         }
 
         if ($this->isLost()) {
-            return in_array($this->lifecycle_status, [
-                ItemLifecycleStatus::Searching,
-            ], true) && ! $this->linkedClaims()->whereIn('status', [ClaimStatus::Approved->value, ClaimStatus::Completed->value])->exists();
+            return $this->lifecycle_status === ItemLifecycleStatus::Searching
+                && ! $this->linkedClaims()->whereIn('status', [ClaimStatus::Approved->value, ClaimStatus::Completed->value])->exists();
         }
 
         return $this->lifecycle_status === ItemLifecycleStatus::AwaitingDeposit;

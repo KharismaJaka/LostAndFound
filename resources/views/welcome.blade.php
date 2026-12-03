@@ -102,14 +102,14 @@
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-5">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Berhasil Dikembalikan</p>
-                                <p class="mt-1.5 text-3xl font-bold text-emerald-700">{{ $stats['returned'] }}</p>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Barang Temuan Dikembalikan</p>
+                                <p class="mt-1.5 text-3xl font-bold text-emerald-700">{{ $stats['returned_found_items'] }}</p>
                             </div>
                             <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                                 <x-icon name="check-circle" class="h-6 w-6" />
                             </span>
                         </div>
-                        <p class="mt-2 text-xs text-slate-500">Barang telah diserahterimakan dan dikonfirmasi pemilik.</p>
+                        <p class="mt-2 text-xs text-slate-500">Selesai diserahterimakan &bull; {{ $stats['resolved_lost_items'] }} laporan hilang diselesaikan.</p>
                     </div>
                 </div>
             </div>

@@ -45,11 +45,11 @@ class ItemCatalogController extends Controller
             $query->where('location_id', $locationId);
         }
 
-        if ($dateFrom = $request->query('date_from')) {
+        if ($dateFrom = $this->parseDateQuery($request->query('date_from'))) {
             $query->whereDate('event_date', '>=', $dateFrom);
         }
 
-        if ($dateTo = $request->query('date_to')) {
+        if ($dateTo = $this->parseDateQuery($request->query('date_to'))) {
             $query->whereDate('event_date', '<=', $dateTo);
         }
 
@@ -63,6 +63,17 @@ class ItemCatalogController extends Controller
         $locations = Location::query()->active()->orderBy('name')->get();
 
         return view('items.index', compact('items', 'categories', 'locations'));
+    }
+
+    private function parseDateQuery(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $value);
+
+        return $date && $date->format('Y-m-d') === $value ? $value : null;
     }
 
     public function show(Request $request, Item $item): View

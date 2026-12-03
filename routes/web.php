@@ -104,6 +104,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         Route::get('/handovers', [SatpamHandoverController::class, 'index'])->name('handovers.index');
         Route::post('/handovers/{claim}', [SatpamHandoverController::class, 'store'])->name('handovers.store');
+        Route::post('/handovers/{handover}/resolve-dispute', [SatpamHandoverController::class, 'resolveDispute'])->name('handovers.resolve-dispute');
 
         Route::get('/activities', [SatpamActivityController::class, 'index'])->name('activities.index');
     });

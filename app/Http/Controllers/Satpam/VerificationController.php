@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Satpam;
 
+use App\Enums\ItemLifecycleStatus;
 use App\Enums\ItemType;
 use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
@@ -23,8 +24,12 @@ class VerificationController extends Controller
 
         $query = Item::query()->with(['user', 'category', 'location', 'images', 'verifier']);
 
-        if (in_array($status, [VerificationStatus::Pending->value, VerificationStatus::Approved->value, VerificationStatus::Rejected->value], true)) {
+        if ($status === VerificationStatus::Pending->value) {
+            $query->pendingVerification();
+        } elseif (in_array($status, [VerificationStatus::Approved->value, VerificationStatus::Rejected->value], true)) {
             $query->where('verification_status', $status);
+        } elseif ($status === ItemLifecycleStatus::Cancelled->value) {
+            $query->where('lifecycle_status', ItemLifecycleStatus::Cancelled->value);
         }
 
         if (in_array($type, [ItemType::Lost->value, ItemType::Found->value], true)) {

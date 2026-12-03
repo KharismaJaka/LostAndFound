@@ -11,8 +11,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,
             CategorySeeder::class,
-            ItemSeeder::class,
-            ClaimSeeder::class,
+            LocationSeeder::class,
+            StorageLocationSeeder::class,
+            DemoWorkflowSeeder::class,
         ]);
     }
 }

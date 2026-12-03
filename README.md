@@ -61,12 +61,11 @@ Karena Homebrew telah menghentikan *prebuilt bottle* untuk macOS Monterey, cara 
 *(Alternatif: Anda juga dapat menggunakan installer resmi EnterpriseDB PostgreSQL untuk macOS Intel dari <https://www.postgresql.org/download/macosx/>.)*
 
 ### 3. Pembuatan Database PostgreSQL
-Buat database utama dan database pengujian terpisah:
+Buat database utama dan database pengujian terpisah (pada **Postgres.app**, role default biasanya menggunakan username macOS Anda, misalnya `kharismaputra` dengan password kosong):
 ```bash
-psql -U postgres -c "CREATE DATABASE lost_found_kampus;"
-psql -U postgres -c "CREATE DATABASE lost_found_kampus_test;"
+psql -U "$USER" -d postgres -c "CREATE DATABASE lost_found_kampus;"
+psql -U "$USER" -d postgres -c "CREATE DATABASE lost_found_kampus_test;"
 ```
-*(Jika user `postgres` belum ada di Postgres.app, gunakan username macOS Anda atau buat role `postgres` terlebih dahulu dengan `createuser -s postgres`.)*
 
 ### 4. Instalasi Project & Konfigurasi `.env`
 ```bash
@@ -75,13 +74,14 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Sesuaikan kredensial database pada file `.env`:
+Sesuaikan kredensial database dan zona waktu (`Asia/Jakarta` / WIB) pada file `.env`:
 ```env
+APP_TIMEZONE=Asia/Jakarta
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_DATABASE=lost_found_kampus
-DB_USERNAME=postgres
+DB_USERNAME=kharismaputra
 DB_PASSWORD=
 ```
 
@@ -90,6 +90,7 @@ DB_PASSWORD=
 php artisan migrate --seed
 php artisan storage:link
 ```
+*(Alternatif portabel di macOS/Linux tanpa dependensi `symfony/filesystem`: `ln -sfn ../storage/app/public public/storage`.)*
 
 ### 6. Build Frontend & Menjalankan Aplikasi
 ```bash
@@ -123,31 +124,32 @@ Buka aplikasi di browser: <http://localhost:8000>
 1. **User (Mahasiswa / Warga Kampus)**
    - Registrasi (otomatis berstatus `pending`), login, profil, ubah password, notifikasi.
    - Melaporkan barang hilang **dan** barang temuan dengan foto serta ciri rahasia.
-   - Mengedit atau membatalkan laporan sendiri selama status mengizinkan.
+   - Mengedit laporan sendiri selama belum dibatalkan (`cancelled`), belum diserahkan, atau belum selesai; perubahan field penting pada laporan yang sudah diverifikasi otomatis mewajibkan verifikasi ulang oleh Satpam.
+   - Membatalkan laporan yang belum memiliki klaim disetujui (`approved`/`completed`) serta menutup laporan kehilangan secara mandiri (`resolved`).
    - Mencari & memfilter katalog barang terverifikasi.
    - Mengajukan klaim kepemilikan barang temuan disertai bukti privat dan menautkan laporan kehilangan.
    - Mengonfirmasi penerimaan barang atau melaporkan kendala serah terima.
 2. **Satpam (Petugas Keamanan Kampus)**
-   - Memverifikasi laporan kehilangan & penemuan (setujui / tolak dengan alasan wajib).
+   - Memverifikasi laporan kehilangan & penemuan yang belum dibatalkan (setujui / tolak dengan alasan wajib).
    - Mencatat penerimaan fisik barang temuan, lokasi Pos Satpam, dan kode inventaris.
    - Mencatat laporan penemuan langsung (*walk-in*).
-   - Memeriksa klaim beserta bukti privat, menyetujui klaim dengan informasi pengambilan (menggunakan *database lock* agar tidak ada persetujuan ganda), atau menolak dengan alasan.
-   - Mencatat serah terima barang dan memantau konfirmasi penerima.
+   - Memeriksa klaim beserta bukti privat, menyetujui klaim dengan informasi pengambilan (menggunakan *database lock* dan partial unique constraint agar tidak ada persetujuan ganda pada barang temuan maupun laporan kehilangan tertaut), atau menolak dengan alasan.
+   - Mencatat serah terima barang, memantau konfirmasi penerima, serta menindaklanjuti kendala serah terima dengan catatan penyelesaian (*dispute resolution*) tanpa memalsukan konfirmasi penerima.
 3. **Admin (Administrator Sistem)**
    - Memverifikasi pendaftaran User baru (setujui / tolak dengan alasan).
    - Membuat akun Satpam dan mengelola status aktif/nonaktif akun (melindungi Admin aktif terakhir).
    - CRUD Kategori Barang, Lokasi Kampus, dan Lokasi Penyimpanan / Pos Satpam.
-   - Monitoring laporan, klaim, serah terima, kinerja Satpam, Audit Log, statistik, serta ekspor rekapitulasi CSV.
+   - Monitoring laporan, klaim, serah terima (termasuk tindak lanjut kendala), kinerja Satpam, Audit Log, statistik terpisah tanpa *double counting*, serta ekspor rekapitulasi CSV.
 
 ---
 
 ## Alur Bisnis Utama
 
 1. **Registrasi Akun**: User mendaftar -> status `pending` -> Admin memverifikasi -> akun `active` dapat mengakses sistem.
-2. **Barang Hilang**: User melapor -> `pending` -> Satpam menyetujui -> tampil di katalog `searching` -> dapat ditautkan saat klaim atau diselesaikan mandiri.
+2. **Barang Hilang**: User melapor -> `pending` -> Satpam menyetujui -> tampil di katalog `searching` -> dapat ditautkan saat klaim atau diselesaikan mandiri (`resolved`).
 3. **Barang Temuan**: User melapor -> `pending` -> Satpam menyetujui (`awaiting_deposit`) -> User menyerahkan fisik ke Pos Satpam -> Satpam mencatat penyimpanan & kode inventaris (`stored`) -> tampil untuk diklaim.
 4. **Klaim Kepemilikan**: User mengajukan klaim + bukti privat -> Satpam memeriksa -> klaim disetujui (`awaiting_pickup`, klaim lain ditolak otomatis dalam transaksi terkunci).
-5. **Serah Terima**: Pemilik datang ke Pos Satpam -> Satpam mencatat serah terima (`handed_over`) -> Pemilik mengonfirmasi penerimaan -> Klaim `completed`, barang `returned`, laporan kehilangan tertaut `resolved`.
+5. **Serah Terima & Kendala**: Pemilik datang ke Pos Satpam -> Satpam mencatat serah terima (`handed_over`) -> Pemilik mengonfirmasi penerimaan (atau melaporkan kendala untuk ditindaklanjuti Satpam sebelum konfirmasi ulang) -> Klaim `completed`, barang `returned`, laporan kehilangan tertaut `resolved`.
 
 ---
 
@@ -176,8 +178,18 @@ php artisan test
 
 ---
 
+## Deployment ke Railway
+
+Konfigurasi deployment tersedia di [railway.json](railway.json) menggunakan builder Railpack dengan proxy HTTPS terpercaya (`bootstrap/app.php` & `URL::forceScheme('https')` di `AppServiceProvider`):
+
+1. Pastikan branch repository sudah di-push ke GitHub dan dihubungkan ke service Railway beserta plugin **PostgreSQL**.
+2. Atur environment variables di Railway: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=Asia/Jakarta`, `APP_URL=https://<domain-railway-anda>`, `DB_CONNECTION=pgsql`, serta `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` (atau `DATABASE_URL`) dari service PostgreSQL Railway.
+3. Railway akan membangun aset (`composer install --no-dev` + `npm ci && npm run build`) lalu menjalankan `php artisan migrate --force`, cache konfigurasi/route/view, dan `php artisan serve --host=0.0.0.0 --port=${PORT:-8080}`.
+
+---
+
 ## Troubleshooting
 
 - **Error `could not connect to server: Connection refused` (Port 5432)**: Pastikan `Postgres.app` sudah dijalankan dan database `lost_found_kampus` serta `lost_found_kampus_test` sudah dibuat.
 - **Error `ViteException: Unable to locate file in Vite manifest`**: Jalankan `npm run build`.
-- **Foto barang tidak tampil**: Pastikan symlink sudah dibuat dengan `php artisan storage:link`.
+- **Foto barang tidak tampil**: Pastikan symlink sudah dibuat dengan `php artisan storage:link` atau `ln -sfn ../storage/app/public public/storage`.

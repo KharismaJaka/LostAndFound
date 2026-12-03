@@ -111,6 +111,9 @@ erDiagram
         timestamp recipient_confirmed_at
         timestamp disputed_at
         text dispute_reason
+        timestamp dispute_resolved_at
+        bigint dispute_resolved_by FK
+        text dispute_resolution_notes
         text notes
     }
 
@@ -129,3 +132,5 @@ erDiagram
 - Relasi transaksi utama (`items`, `claims`, `handovers`) menggunakan `restrictOnDelete()` terhadap `users`, `categories`, dan `locations` agar riwayat operasional tidak terhapus secara tidak sengaja.
 - Lampiran (`item_images`, `claim_evidences`) menggunakan `cascadeOnDelete()` terhadap induknya.
 - `handovers.claim_id` bersifat `UNIQUE` untuk menjamin satu klaim hanya memiliki maksimal satu catatan serah terima.
+- Partial unique index pada tabel `claims` (`claims_one_active_approved_per_item` dan `claims_one_active_approved_per_lost_item`) menjamin satu barang temuan maupun satu laporan kehilangan tertaut hanya dapat memiliki maksimal satu klaim berstatus `approved` atau `completed`.
+- Penanganan kendala serah terima dipisah eksplisit antara `disputed_at`/`dispute_reason` (dilaporkan penerima), `dispute_resolved_*` (tindak lanjut Satpam), dan `recipient_confirmed_at` (tetap hanya diisi oleh penerima).

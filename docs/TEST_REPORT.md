@@ -6,17 +6,18 @@
 |---|---|---|---|
 | Validasi Composer | `composer validate --no-check-publish` | **LULUS** | `./composer.json is valid` |
 | Code Style (Pint) | `./vendor/bin/pint --test` | **LULUS** | Seluruh file PHP sesuai standar Laravel Pint |
-| Build Frontend | `npm run build` | **LULUS** | Vite 8.3.1 menghasilkan `manifest.json`, CSS (`54.83 kB`), JS (`2.26 kB`) |
-| Konfigurasi Aplikasi | `php artisan about --json` | **LULUS** | Laravel `13.34.0`, PHP `8.4.1`, `database: pgsql`, `public/storage: true` |
-| Migrasi & Seeder | `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan migrate --seed` | **LULUS** | Seluruh 15 tabel & 5 seeder berhasil dijalankan tanpa error |
-| Automated Test Suite (SQLite `:memory:`) | `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` | **LULUS** | **25 tests passed (177 assertions)** dalam 2.38 detik |
-| Automated Test Suite (PostgreSQL `lost_found_kampus_test`) | `php artisan test --filter=ExampleTest` | **TERHAMBAT LINGKUNGAN** | `SQLSTATE[08006] [7] connection to server at "127.0.0.1", port 5432 failed: Connection refused` — binary server PostgreSQL belum terpasang/berjalan di mesin macOS Monterey Intel ini |
+| Keamanan NPM | `npm audit` | **LULUS** | `found 0 vulnerabilities` |
+| Build Frontend | `npm run build` | **LULUS** | Vite 8.4.1 menghasilkan `manifest.json`, CSS (`56.24 kB`), JS (`2.25 kB`) |
+| Status Migrasi & Storage | `php artisan migrate:status` & `readlink public/storage` | **LULUS** | Seluruh 16 migrasi `[1]`/`[2] Ran`; symlink relatif `../storage/app/public` |
+| Route Aplikasi | `php artisan route:list --except-vendor` | **LULUS** | 97 route web & API terdaftar tanpa error |
+| Automated Test Suite (PostgreSQL `lost_found_kampus_test`) | `php artisan test` | **LULUS** | **31 tests passed (221 assertions)** dalam 5.72 detik menggunakan PostgreSQL nyata via Postgres.app |
+| Audit Browser Headless Chrome | Chrome CDP (33 halaman x 5 viewport: `360px`, `390px`, `768px`, `1024px`, `1440px`) | **LULUS** | `issueCount: 0` (0 console error, 0 page error, 0 broken image, 0 horizontal overflow) |
 
 ---
 
-## 2. Cakupan Skenario Pengujian Otomatis (25 Tests, 177 Assertions)
+## 2. Cakupan Skenario Pengujian Otomatis (31 Tests, 221 Assertions)
 
-1. **`tests/Feature/ExampleTest.php`** & **`tests/Unit/ExampleTest.php`**
+1. **`tests/Feature/ExampleTest.php`** & **`tests/Unit/ExampleTest.php`** (2 test)
    - Landing page `/` mengembalikan HTTP 200 dengan konten utama.
 2. **`tests/Feature/AuthenticationTest.php`** (7 test)
    - Registrasi publik selalu menetapkan `role = user` dan `status = pending` (mengabaikan input `role`/`status` palsu).
@@ -33,29 +34,33 @@
    - User tidak dapat menyetujui klaim miliknya sendiri (`403`).
    - Bukti kepemilikan privat (`local` disk) ditolak bagi user lain (`403`), dapat diunduh pemohon dan Satpam (`200`).
    - Ciri rahasia barang temuan (`secret_details`) disembunyikan dari publik/user lain dan tampil untuk Satpam.
-4. **`tests/Feature/ReportingAndStorageTest.php`** (3 test)
+4. **`tests/Feature/ReportingAndStorageTest.php`** (6 test)
    - Pelaporan barang hilang & temuan beserta upload foto valid (`Storage::fake('public')`).
    - Penolakan input tidak valid dan jenis file upload berbahaya (`.php`).
    - Laporan yang belum diverifikasi dan barang temuan yang belum diterima fisik (`awaiting_deposit`) tidak tampil di katalog publik hingga Satpam memverifikasi dan mencatat penerimaan fisik + kode inventaris.
-5. **`tests/Feature/ClaimAndHandoverTest.php`** (3 test)
+   - Laporan `cancelled` dikecualikan dari antrean verifikasi Satpam serta ditolak jika dicoba diverifikasi atau diedit.
+   - Perubahan field penting pada laporan terverifikasi (`approved`) otomatis mereset status menjadi `pending` dan mengirim notifikasi ke Satpam.
+   - Filter query tanggal tidak valid pada web dan API ditangani aman tanpa error database (500).
+5. **`tests/Feature/ClaimAndHandoverTest.php`** (5 test)
    - Penolakan klaim pada barang `awaiting_deposit`, barang `lost`, barang milik sendiri, serta pencegahan duplikasi klaim aktif.
    - Persetujuan klaim oleh Satpam (dengan `lockForUpdate()`) menolak klaim pesaing secara otomatis, mengubah status barang menjadi `awaiting_pickup`, mencatat serah terima (`handed_over`), menolak konfirmasi oleh user yang salah (`403`), menyelesaikan klaim/barang/laporan kehilangan tertaut saat penerima mengonfirmasi, serta mencegah klaim ulang pada barang yang sudah `returned`.
    - Penolakan klaim oleh Satpam dengan alasan wajib.
+   - Pencegahan satu laporan kehilangan (`lost_item_id`) memiliki dua klaim disetujui sekaligus untuk barang temuan berbeda.
+   - Tindak lanjut kendala serah terima (*dispute resolution*) oleh Satpam mencatat catatan penyelesaian dan mengirim notifikasi ke penerima tanpa memalsukan `recipient_confirmed_at`.
 6. **`tests/Feature/ApiTest.php`** (3 test)
-   - Login Sanctum berhasil untuk akun aktif, diblokir (`403`) untuk akun `pending`.
+   - Login Sanctum berhasil untuk akun aktif, diblokir (`403`) untuk akun `pending` maupun `inactive`.
    - Endpoint terproteksi menolak request tanpa token (`401`) dan menegakkan batasan role (`403`).
-   - Alur API lengkap (validasi `422`, create item `201`, verify & receive Satpam, submit claim `201`, review & handover Satpam, confirm receipt, admin statistics, logout mencabut token -> `401`, penonaktifan akun mencabut token lama -> `401`, serta middleware `active` memblokir token basi -> `403`).
-7. **`tests/Feature/WebPagesRenderTest.php`** (1 test komprehensif lintas seluruh halaman)
+   - Alur API lengkap (validasi `422`, create item `201`, verify & receive Satpam, submit claim `201`, review & handover Satpam, tindak lanjut kendala serah terima, confirm receipt, admin statistics terpisah, logout mencabut token -> `401`, penonaktifan akun mencabut token lama -> `401`, serta middleware `active` memblokir token basi -> `403`).
+7. **`tests/Feature/StatisticsTest.php`** (1 test)
+   - Memverifikasi `StatisticsService` memisahkan `returned_found_items`, `resolved_lost_items`, `self_resolved_lost_items`, `matched_resolved_lost_items`, dan `completed_claims` tanpa *double counting*.
+8. **`tests/Feature/WebPagesRenderTest.php`** (1 test komprehensif lintas seluruh halaman)
    - Memastikan seluruh halaman web untuk **Guest, Pending User, User, Satpam, dan Admin** serta endpoint **Ekspor CSV** (`text/csv; charset=UTF-8`) merender dengan status `200 OK` menggunakan data `DatabaseSeeder`.
 
 ---
 
-## 3. Catatan Transparansi PostgreSQL
+## 3. Verifikasi Lingkungan PostgreSQL & Browser Audit
 
-- Ekstensi PHP `pdo_pgsql` dan `pgsql` telah terverifikasi aktif pada PHP 8.4.1.
-- Seluruh migration menghindari sintaks khusus SQLite dan menggunakan Laravel Schema Builder, indeks, serta `lockForUpdate()` yang kompatibel dengan PostgreSQL.
-- Pengujian langsung terhadap server PostgreSQL `lost_found_kampus_test` belum dapat dijalankan di sesi ini karena **server PostgreSQL belum terpasang pada lingkungan macOS Monterey Intel saat ini** (`Connection refused` pada port `5432`). Setelah pengguna memasang Postgres.app / PostgreSQL dan membuat database `lost_found_kampus` & `lost_found_kampus_test` sesuai panduan di `README.md`, jalankan:
-  ```bash
-  php artisan migrate --seed
-  php artisan test
-  ```
+- Cluster PostgreSQL lokal berjalan melalui **Postgres.app** (`127.0.0.1:5432`) dengan database terpisah:
+  - Database utama: `lost_found_kampus` (data seed & migrasi tetap terjaga utuh tanpa reset).
+  - Database pengujian: `lost_found_kampus_test` (digunakan oleh `phpunit.xml` dengan role `kharismaputra`).
+- Audit browser Chrome headless memverifikasi 33 rute publik dan terautentikasi (`Guest`, `User`, `Satpam`, `Admin`) pada ukuran layar `360x800`, `390x844`, `768x1024`, `1024x768`, dan `1440x900` dengan 0 console error, 0 broken image, dan 0 horizontal overflow.

@@ -91,6 +91,9 @@ Menyetujui (`pickup_information` wajib) atau menolak (`rejection_reason` wajib) 
 ### `POST /api/satpam/claims/{id}/handover` *(Role: `satpam`)*
 Mencatat serah terima barang untuk klaim yang sudah disetujui (`201 Created`).
 
+### `POST /api/satpam/handovers/{id}/resolve-dispute` *(Role: `satpam`)*
+Menindaklanjuti laporan kendala serah terima dari penerima (`dispute_resolution_notes` wajib) tanpa memalsukan `recipient_confirmed_at`, sekaligus mengirim notifikasi permintaan konfirmasi ulang kepada penerima (`200 OK`).
+
 ---
 
 ## 5. Admin Management
@@ -105,4 +108,4 @@ Menyetujui atau menolak pendaftaran User (`decision`: `approve` | `reject`, `rej
 Mengubah status akun (`active`, `inactive`, `rejected`). Melindungi Admin aktif terakhir dan langsung mencabut token saat akun dinonaktifkan.
 
 ### `GET /api/admin/statistics` *(Role: `admin`)*
-Mengembalikan statistik aktual sistem (`total_users`, `total_satpam`, `pending_users`, `total_items`, `lost_items`, `found_items`, `active_claims`, `returned_items`).
+Mengembalikan statistik aktual sistem dengan metrik penyelesaian terpisah tanpa *double counting*: `total_users`, `total_satpam`, `pending_users`, `total_items`, `lost_items`, `found_items`, `active_claims`, `completed_claims`, `returned_found_items`, `resolved_lost_items`, `self_resolved_lost_items`, `matched_resolved_lost_items`, `disputed_handovers`, `found_return_rate`.

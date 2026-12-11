@@ -47,11 +47,16 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
+        $topLostLocations = $this->statistics->topLostLocations();
+        $mappedItemsCount = Item::query()->withCoordinates()->count();
+
         return view('admin.dashboard', compact(
             'stats',
             'categoryDistribution',
             'trendDays',
             'recentActivities',
+            'topLostLocations',
+            'mappedItemsCount',
         ));
     }
 }

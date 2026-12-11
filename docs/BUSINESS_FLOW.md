@@ -38,3 +38,17 @@ stateDiagram-v2
     Searching --> Resolved : Pemilik tandai ditemukan mandiri
     Searching --> Cancelled : Pemilik batalkan
 ```
+
+## 4. Alur Sistem Informasi Geografis (SIG / WebGIS)
+
+```mermaid
+flowchart TD
+    A[User / Satpam Buka Form Lapor] --> B[Peta Leaflet Terpusat di Unila -5.3645, 105.2434]
+    B --> C{Pilih Titik Koordinat Bebas}
+    C -->|Klik Peta / Geser Marker| D[Update latitude & longitude DECIMAL 9,6]
+    C -->|Tombol Gunakan Lokasi Saya| D
+    D --> E[Simpan ke PostgreSQL + Validasi Pasangan & Rentang]
+    E --> F[Peta Sebaran /map & API GeoJSON /api/map/items]
+    F --> G[Filter Kategori, Lokasi, Status, Tanggal & Radius Haversine]
+    E --> H[Admin WebGIS /admin/map + Layer Heatmap Hotspot]
+```

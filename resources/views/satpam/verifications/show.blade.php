@@ -56,6 +56,8 @@
                     </div>
                 @endif
             </section>
+
+            <x-map-readonly :item="$item" title="Titik Lokasi Laporan pada Peta" />
         </div>
 
         <aside class="space-y-6 lg:col-span-5">
@@ -107,3 +109,9 @@
         </aside>
     </div>
 @endsection
+
+@if ($item->hasCoordinates())
+    @push('scripts')
+        @vite(['resources/js/gis.js'])
+    @endpush
+@endif

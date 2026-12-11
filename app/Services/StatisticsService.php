@@ -11,7 +11,9 @@ use App\Enums\VerificationStatus;
 use App\Models\Claim;
 use App\Models\Handover;
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 class StatisticsService
 {
@@ -136,5 +138,38 @@ class StatisticsService
                 ->where('status', ClaimStatus::Completed->value)
                 ->count(),
         ];
+    }
+
+    /**
+     * Locations ordered by lost item frequency for Admin GIS analytics.
+     *
+     * @return Collection<int, array<string, int|string>>
+     */
+    public function topLostLocations(int $limit = 6): Collection
+    {
+        return Location::query()
+            ->withCount([
+                'items as lost_items_count' => fn ($q) => $q
+                    ->where('type', ItemType::Lost->value)
+                    ->where('lifecycle_status', '!=', ItemLifecycleStatus::Cancelled->value),
+                'items as active_lost_count' => fn ($q) => $q
+                    ->where('type', ItemType::Lost->value)
+                    ->where('lifecycle_status', ItemLifecycleStatus::Searching->value),
+                'items as found_items_count' => fn ($q) => $q
+                    ->where('type', ItemType::Found->value)
+                    ->where('lifecycle_status', '!=', ItemLifecycleStatus::Cancelled->value),
+            ])
+            ->get()
+            ->filter(fn ($loc) => $loc->lost_items_count > 0 || $loc->found_items_count > 0)
+            ->sortByDesc('lost_items_count')
+            ->take($limit)
+            ->values()
+            ->map(fn ($loc) => [
+                'id' => $loc->id,
+                'name' => $loc->name,
+                'lost_items_count' => (int) $loc->lost_items_count,
+                'active_lost_count' => (int) $loc->active_lost_count,
+                'found_items_count' => (int) $loc->found_items_count,
+            ]);
     }
 }

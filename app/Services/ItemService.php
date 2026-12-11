@@ -58,6 +58,9 @@ class ItemService
                 'user_id' => $reporter->id,
                 'category_id' => $data['category_id'],
                 'location_id' => $data['location_id'],
+                'latitude' => isset($data['latitude']) ? round((float) $data['latitude'], 6) : null,
+                'longitude' => isset($data['longitude']) ? round((float) $data['longitude'], 6) : null,
+                'location_detail' => filled($data['location_detail'] ?? null) ? trim((string) $data['location_detail']) : null,
                 'storage_location_id' => $hasStorageLocation ? $data['storage_location_id'] : null,
                 'inventory_code' => $hasStorageLocation ? $this->generateUniqueInventoryCode($data['inventory_code'] ?? null) : null,
                 'type' => $type,
@@ -120,6 +123,20 @@ class ItemService
 
             $newCategoryId = (int) ($data['category_id'] ?? $lockedItem->category_id);
             $newLocationId = (int) ($data['location_id'] ?? $lockedItem->location_id);
+            $newLatitude = array_key_exists('latitude', $data)
+                ? ($data['latitude'] !== null && $data['latitude'] !== '' ? round((float) $data['latitude'], 6) : null)
+                : ($lockedItem->latitude !== null ? round((float) $lockedItem->latitude, 6) : null);
+            $newLongitude = array_key_exists('longitude', $data)
+                ? ($data['longitude'] !== null && $data['longitude'] !== '' ? round((float) $data['longitude'], 6) : null)
+                : ($lockedItem->longitude !== null ? round((float) $lockedItem->longitude, 6) : null);
+
+            if (($newLatitude === null) xor ($newLongitude === null)) {
+                throw new DomainException('Latitude dan longitude harus diisi sebagai satu pasangan koordinat.');
+            }
+
+            $newLocationDetail = array_key_exists('location_detail', $data)
+                ? (filled($data['location_detail']) ? trim((string) $data['location_detail']) : null)
+                : $lockedItem->location_detail;
             $newName = (string) ($data['name'] ?? $lockedItem->name);
             $newDescription = (string) ($data['description'] ?? $lockedItem->description);
             $newSecretDetails = array_key_exists('secret_details', $data) ? $data['secret_details'] : $lockedItem->secret_details;
@@ -135,9 +152,17 @@ class ItemService
                 $removedImagesCount = $imagesToRemove->count();
             }
 
+            $oldLatFormatted = $lockedItem->latitude !== null ? number_format((float) $lockedItem->latitude, 6, '.', '') : null;
+            $newLatFormatted = $newLatitude !== null ? number_format($newLatitude, 6, '.', '') : null;
+            $oldLngFormatted = $lockedItem->longitude !== null ? number_format((float) $lockedItem->longitude, 6, '.', '') : null;
+            $newLngFormatted = $newLongitude !== null ? number_format($newLongitude, 6, '.', '') : null;
+
             $importantChanged = $lockedItem->name !== $newName
                 || (int) $lockedItem->category_id !== $newCategoryId
                 || (int) $lockedItem->location_id !== $newLocationId
+                || $oldLatFormatted !== $newLatFormatted
+                || $oldLngFormatted !== $newLngFormatted
+                || ($lockedItem->location_detail ?? null) !== ($newLocationDetail ?? null)
                 || $lockedItem->description !== $newDescription
                 || ($lockedItem->secret_details ?? null) !== ($newSecretDetails ?? null)
                 || $lockedItem->event_date->toDateString() !== $newEventDate
@@ -150,6 +175,9 @@ class ItemService
             $attributes = [
                 'category_id' => $newCategoryId,
                 'location_id' => $newLocationId,
+                'latitude' => $newLatitude,
+                'longitude' => $newLongitude,
+                'location_detail' => $newLocationDetail,
                 'name' => $newName,
                 'description' => $newDescription,
                 'secret_details' => $newSecretDetails,

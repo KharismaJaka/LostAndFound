@@ -44,6 +44,9 @@ class ItemResource extends JsonResource
                 'id' => $this->location->id,
                 'name' => $this->location->name,
             ]),
+            'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
+            'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
+            'location_detail' => $this->location_detail,
             'storage_location' => $this->whenLoaded('storageLocation', fn () => $this->storageLocation ? [
                 'id' => $this->storageLocation->id,
                 'name' => $this->storageLocation->name,

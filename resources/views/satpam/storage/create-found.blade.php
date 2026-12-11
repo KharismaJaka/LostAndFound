@@ -48,6 +48,8 @@
                 </div>
             </div>
 
+            <x-map-picker :required="true" />
+
             <div class="grid gap-4 sm:grid-cols-3">
                 <div>
                     <label for="event_date" class="block text-sm font-medium text-slate-700">Tanggal Ditemukan <span class="text-red-600">*</span></label>
@@ -93,3 +95,7 @@
         </form>
     </div>
 @endsection
+
+@push('scripts')
+    @vite(['resources/js/gis.js'])
+@endpush

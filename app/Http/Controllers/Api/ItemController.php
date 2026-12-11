@@ -28,7 +28,8 @@ class ItemController extends Controller
             $needle = '%'.mb_strtolower($search).'%';
             $query->where(function (Builder $q) use ($needle): void {
                 $q->whereRaw('LOWER(items.name) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(items.description) LIKE ?', [$needle]);
+                    ->orWhereRaw('LOWER(items.description) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(items.location_detail, \'\')) LIKE ?', [$needle]);
             });
         }
 
@@ -54,6 +55,20 @@ class ItemController extends Controller
         if ($request->filled('date_to')) {
             $request->validate(['date_to' => ['date_format:Y-m-d']]);
             $query->whereDate('event_date', '<=', $request->query('date_to'));
+        }
+
+        if ($request->filled('lat') || $request->filled('lng') || $request->filled('radius')) {
+            $validatedRadius = $request->validate([
+                'lat' => ['required', 'numeric', 'between:-90,90'],
+                'lng' => ['required', 'numeric', 'between:-180,180'],
+                'radius' => ['required', 'integer', 'in:25,50,100,250,500,1000'],
+            ]);
+
+            $query->withinRadius(
+                (float) $validatedRadius['lat'],
+                (float) $validatedRadius['lng'],
+                (int) $validatedRadius['radius'],
+            );
         }
 
         $items = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(12);

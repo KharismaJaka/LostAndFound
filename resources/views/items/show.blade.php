@@ -101,6 +101,8 @@
                     </div>
                 </section>
 
+                <x-map-readonly :item="$item" title="Lokasi Kejadian pada Peta" />
+
                 @if ($claimsForViewer->isNotEmpty())
                     <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                         <h3 class="text-base font-semibold text-slate-900">Daftar Pengajuan Klaim ({{ $claimsForViewer->count() }})</h3>
@@ -238,3 +240,9 @@
         </div>
     </div>
 @endsection
+
+@if ($item->hasCoordinates())
+    @push('scripts')
+        @vite(['resources/js/gis.js'])
+    @endpush
+@endif

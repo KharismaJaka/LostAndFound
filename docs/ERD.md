@@ -62,6 +62,9 @@ erDiagram
         bigint user_id FK
         bigint category_id FK
         bigint location_id FK
+        decimal latitude "DECIMAL(9,6) nullable"
+        decimal longitude "DECIMAL(9,6) nullable"
+        string location_detail
         bigint storage_location_id FK
         string inventory_code UK
         string type "lost|found"

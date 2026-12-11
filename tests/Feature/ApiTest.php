@@ -68,11 +68,16 @@ test('api end-to-end item report, satpam verification and storage, claim, handov
             'type' => 'found',
             'category_id' => $category->id,
             'location_id' => $location->id,
+            'latitude' => -5.366120,
+            'longitude' => 105.242950,
+            'location_detail' => 'Koridor lab komputer lantai 2',
             'name' => 'Flashdisk Kingston 64GB',
             'description' => 'Ditemukan di laboratorium komputer lantai 2.',
             'event_date' => now()->toDateString(),
         ])
-        ->assertCreated();
+        ->assertCreated()
+        ->assertJsonPath('data.latitude', -5.36612)
+        ->assertJsonPath('data.longitude', 105.24295);
 
     $itemId = $createRes->json('data.id');
 

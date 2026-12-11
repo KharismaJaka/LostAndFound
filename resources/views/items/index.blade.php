@@ -23,16 +23,20 @@
                     Menampilkan barang hilang yang sedang dicari dan barang temuan yang telah disimpan di Pos Satpam.
                 </p>
             </div>
-            @if (auth()->check() && auth()->user()->isUser())
-                <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('map.index', request()->only(['q', 'type', 'category_id', 'location_id', 'date_from', 'date_to'])) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                    <x-icon name="map-pin" class="h-4 w-4" />
+                    <span>Lihat Peta Sebaran</span>
+                </a>
+                @if (auth()->check() && auth()->user()->isUser())
                     <a href="{{ route('user.reports.create', ['type' => 'lost']) }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                         Lapor Kehilangan
                     </a>
                     <a href="{{ route('user.reports.create', ['type' => 'found']) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                         Lapor Penemuan
                     </a>
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         {{-- Filter & Search Bar --}}

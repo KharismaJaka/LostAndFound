@@ -21,6 +21,9 @@ class Item extends Model
         'user_id',
         'category_id',
         'location_id',
+        'latitude',
+        'longitude',
+        'location_detail',
         'storage_location_id',
         'inventory_code',
         'type',
@@ -40,6 +43,8 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'latitude' => 'float',
+            'longitude' => 'float',
             'type' => ItemType::class,
             'verification_status' => VerificationStatus::class,
             'lifecycle_status' => ItemLifecycleStatus::class,
@@ -150,6 +155,61 @@ class Item extends Model
         return $query->approved()
             ->where('type', ItemType::Found->value)
             ->where('lifecycle_status', ItemLifecycleStatus::Stored->value);
+    }
+
+    public function scopeWithCoordinates(Builder $query): Builder
+    {
+        return $query->whereNotNull('items.latitude')
+            ->whereNotNull('items.longitude');
+    }
+
+    public function scopeWithinRadius(Builder $query, float $latitude, float $longitude, int $radiusMeters): Builder
+    {
+        $latDelta = ($radiusMeters / 111320.0) * 1.15;
+        $cosLat = max(0.1, abs(cos(deg2rad($latitude))));
+        $lngDelta = ($radiusMeters / (111320.0 * $cosLat)) * 1.15;
+
+        $haversineSql = '(6371000 * acos(LEAST(1.0, GREATEST(-1.0, cos(radians(?)) * cos(radians(items.latitude)) * cos(radians(items.longitude) - radians(?)) + sin(radians(?)) * sin(radians(items.latitude))))))';
+
+        return $query
+            ->withCoordinates()
+            ->whereBetween('items.latitude', [$latitude - $latDelta, $latitude + $latDelta])
+            ->whereBetween('items.longitude', [$longitude - $lngDelta, $longitude + $lngDelta])
+            ->whereRaw("{$haversineSql} <= ?", [$latitude, $longitude, $latitude, $radiusMeters]);
+    }
+
+    public function hasCoordinates(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
+
+    public function formattedCoordinates(): ?string
+    {
+        if (! $this->hasCoordinates()) {
+            return null;
+        }
+
+        return number_format((float) $this->latitude, 6, '.', '').', '.number_format((float) $this->longitude, 6, '.', '');
+    }
+
+    public function distanceToMeters(float $latitude, float $longitude): ?float
+    {
+        if (! $this->hasCoordinates()) {
+            return null;
+        }
+
+        return self::haversineMeters((float) $this->latitude, (float) $this->longitude, $latitude, $longitude);
+    }
+
+    public static function haversineMeters(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * (sin($dLng / 2) ** 2);
+
+        return 2 * $earthRadius * asin(min(1.0, sqrt($a)));
     }
 
     public function isLost(): bool

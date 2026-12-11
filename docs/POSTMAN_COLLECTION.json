@@ -61,6 +61,22 @@
           }
         },
         {
+          "name": "Map GeoJSON (FeatureCollection)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/map/items"
+          }
+        },
+        {
+          "name": "Map GeoJSON Radius Search (100m)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/map/items?lat=-5.364500&lng=105.243400&radius=100"
+          }
+        },
+        {
           "name": "Show Item Detail",
           "request": {
             "method": "GET",
@@ -78,7 +94,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"lost\",\n  \"category_id\": 1,\n  \"location_id\": 1,\n  \"name\": \"Kalkulator Casio\",\n  \"description\": \"Tertinggal di ruang kuliah FMIPA lantai 2.\",\n  \"event_date\": \"2026-12-01\"\n}",
+              "raw": "{\n  \"type\": \"lost\",\n  \"category_id\": 1,\n  \"location_id\": 1,\n  \"latitude\": -5.364920,\n  \"longitude\": 105.243180,\n  \"location_detail\": \"Ruang baca lantai 2 Perpustakaan Unila\",\n  \"name\": \"Kalkulator Casio\",\n  \"description\": \"Tertinggal di ruang kuliah FMIPA lantai 2.\",\n  \"event_date\": \"2026-12-10\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{base_url}}/items"

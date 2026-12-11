@@ -6,6 +6,7 @@
         $links = [
             ['label' => 'Dashboard', 'route' => 'user.dashboard', 'active' => 'user.dashboard', 'icon' => 'home'],
             ['label' => 'Cari Barang', 'route' => 'items.index', 'active' => 'items.*', 'icon' => 'search'],
+            ['label' => 'Peta Sebaran', 'route' => 'map.index', 'active' => 'map.*', 'icon' => 'map-pin'],
             ['label' => 'Lapor Kehilangan', 'url' => route('user.reports.create', ['type' => 'lost']), 'active' => request()->fullUrlIs(route('user.reports.create', ['type' => 'lost'])), 'icon' => 'plus-circle'],
             ['label' => 'Lapor Penemuan', 'url' => route('user.reports.create', ['type' => 'found']), 'active' => request()->fullUrlIs(route('user.reports.create', ['type' => 'found'])), 'icon' => 'plus-circle'],
             ['label' => 'Laporan Saya', 'route' => 'user.reports.index', 'active' => 'user.reports.index', 'icon' => 'clipboard'],
@@ -24,6 +25,7 @@
             ['label' => 'Serah Terima', 'route' => 'satpam.handovers.index', 'active' => 'satpam.handovers.*', 'icon' => 'handover'],
             ['label' => 'Riwayat Aktivitas', 'route' => 'satpam.activities.index', 'active' => 'satpam.activities.*', 'icon' => 'clock'],
             ['label' => 'Katalog Publik', 'route' => 'items.index', 'active' => 'items.*', 'icon' => 'search'],
+            ['label' => 'Peta Sebaran', 'route' => 'map.index', 'active' => 'map.*', 'icon' => 'map-pin'],
             ['label' => 'Notifikasi', 'route' => 'notifications.index', 'active' => 'notifications.*', 'icon' => 'bell'],
             ['label' => 'Profil', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'user'],
         ];
@@ -36,6 +38,7 @@
             ['label' => 'Kategori Barang', 'route' => 'admin.categories.index', 'active' => 'admin.categories.*', 'icon' => 'tag'],
             ['label' => 'Lokasi Kampus', 'route' => 'admin.locations.index', 'active' => 'admin.locations.*', 'icon' => 'map-pin'],
             ['label' => 'Lokasi Penyimpanan', 'route' => 'admin.storage-locations.index', 'active' => 'admin.storage-locations.*', 'icon' => 'archive'],
+            ['label' => 'Peta & Heatmap GIS', 'route' => 'admin.map.index', 'active' => 'admin.map.*', 'icon' => 'map-pin'],
             ['label' => 'Monitoring Laporan', 'route' => 'admin.monitoring.items', 'active' => 'admin.monitoring.items', 'icon' => 'clipboard'],
             ['label' => 'Monitoring Klaim', 'route' => 'admin.monitoring.claims', 'active' => 'admin.monitoring.claims', 'icon' => 'check-circle'],
             ['label' => 'Monitoring Serah Terima', 'route' => 'admin.monitoring.handovers', 'active' => 'admin.monitoring.handovers', 'icon' => 'handover'],

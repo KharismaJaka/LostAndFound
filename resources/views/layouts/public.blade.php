@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Lost & Found Kampus')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body class="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
     <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
@@ -23,6 +24,7 @@
                 <a href="{{ route('home') }}" class="hover:text-blue-600 {{ request()->routeIs('home') ? 'text-blue-600 font-semibold' : '' }}">Beranda</a>
                 <a href="{{ route('items.index', ['type' => 'lost']) }}" class="hover:text-blue-600 {{ request()->fullUrlIs(route('items.index', ['type' => 'lost'])) ? 'text-blue-600 font-semibold' : '' }}">Barang Hilang</a>
                 <a href="{{ route('items.index', ['type' => 'found']) }}" class="hover:text-blue-600 {{ request()->fullUrlIs(route('items.index', ['type' => 'found'])) ? 'text-blue-600 font-semibold' : '' }}">Barang Temuan</a>
+                <a href="{{ route('map.index') }}" class="hover:text-blue-600 {{ request()->routeIs('map.*') ? 'text-blue-600 font-semibold' : '' }}">Peta Sebaran</a>
                 <a href="{{ route('home') }}#cara-kerja" class="hover:text-blue-600">Cara Kerja</a>
             </nav>
 
@@ -55,6 +57,7 @@
             <a href="{{ route('home') }}" class="whitespace-nowrap hover:text-blue-600">Beranda</a>
             <a href="{{ route('items.index', ['type' => 'lost']) }}" class="whitespace-nowrap hover:text-blue-600">Barang Hilang</a>
             <a href="{{ route('items.index', ['type' => 'found']) }}" class="whitespace-nowrap hover:text-blue-600">Barang Temuan</a>
+            <a href="{{ route('map.index') }}" class="whitespace-nowrap hover:text-blue-600">Peta Sebaran</a>
             <a href="{{ route('home') }}#cara-kerja" class="whitespace-nowrap hover:text-blue-600">Cara Kerja</a>
         </nav>
     </header>
@@ -83,6 +86,7 @@
                     <li><a href="{{ route('home') }}" class="hover:text-blue-600">Beranda</a></li>
                     <li><a href="{{ route('items.index', ['type' => 'lost']) }}" class="hover:text-blue-600">Katalog Barang Hilang</a></li>
                     <li><a href="{{ route('items.index', ['type' => 'found']) }}" class="hover:text-blue-600">Katalog Barang Temuan</a></li>
+                    <li><a href="{{ route('map.index') }}" class="hover:text-blue-600">Peta Sebaran WebGIS</a></li>
                     <li><a href="{{ route('home') }}#cara-kerja" class="hover:text-blue-600">Alur &amp; Cara Kerja</a></li>
                 </ul>
             </div>
@@ -100,5 +104,6 @@
             &copy; {{ date('Y') }} Lost &amp; Found Kampus — Proyek Pemrograman Web Lanjut
         </div>
     </footer>
+    @stack('scripts')
 </body>
 </html>

@@ -92,6 +92,8 @@
                     </div>
                 </div>
 
+                <x-map-picker :required="true" />
+
                 <div>
                     <label for="event_date" class="block text-sm font-medium text-slate-700">
                         {{ $isLost ? 'Tanggal Kehilangan' : 'Tanggal Ditemukan' }} <span class="text-red-600">*</span>
@@ -168,3 +170,7 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    @vite(['resources/js/gis.js'])
+@endpush

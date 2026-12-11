@@ -8,10 +8,15 @@ use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\Claim;
 use App\Models\Handover;
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\User;
+use App\Services\GeoJsonService;
+use App\Services\StatisticsService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -192,6 +197,54 @@ class MonitoringController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    public function map(StatisticsService $statistics): View
+    {
+        $categories = Category::query()->orderBy('name')->get();
+        $locations = Location::query()->active()->orderBy('name')->get();
+        $topLostLocations = $statistics->topLostLocations();
+
+        $totalItems = Item::query()->count();
+        $mappedItems = Item::query()->withCoordinates()->count();
+
+        return view('admin.monitoring.map', compact(
+            'categories',
+            'locations',
+            'topLostLocations',
+            'totalItems',
+            'mappedItems',
+        ));
+    }
+
+    public function mapGeoJson(Request $request, GeoJsonService $geoJson): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'in:lost,found'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'status' => ['nullable', 'string', 'max:40'],
+            'verification_status' => ['nullable', 'in:pending,approved,rejected'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+            'lat' => ['nullable', 'required_with:lng,radius', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'required_with:lat,radius', 'numeric', 'between:-180,180'],
+            'radius' => ['nullable', 'required_with:lat,lng', 'integer', 'in:25,50,100,250,500,1000'],
+        ]);
+
+        $items = $geoJson
+            ->filteredItemsQuery($request, allowMonitoringScope: true)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $centerLat = isset($validated['lat']) ? (float) $validated['lat'] : null;
+        $centerLng = isset($validated['lng']) ? (float) $validated['lng'] : null;
+
+        return response()->json(
+            $geoJson->toFeatureCollection($items, $centerLat, $centerLng, includeMonitoringFields: true)
+        );
     }
 
     private function parseDateQuery(mixed $value): ?string

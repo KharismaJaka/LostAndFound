@@ -27,7 +27,8 @@ class ItemCatalogController extends Controller
             $needle = '%'.mb_strtolower($search).'%';
             $query->where(function (Builder $q) use ($needle): void {
                 $q->whereRaw('LOWER(items.name) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(items.description) LIKE ?', [$needle]);
+                    ->orWhereRaw('LOWER(items.description) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(items.location_detail, \'\')) LIKE ?', [$needle]);
             });
         }
 
@@ -51,6 +52,15 @@ class ItemCatalogController extends Controller
 
         if ($dateTo = $this->parseDateQuery($request->query('date_to'))) {
             $query->whereDate('event_date', '<=', $dateTo);
+        }
+
+        $radius = $request->integer('radius');
+        if ($request->filled('lat') && $request->filled('lng') && in_array($radius, [25, 50, 100, 250, 500, 1000], true)) {
+            $lat = filter_var($request->query('lat'), FILTER_VALIDATE_FLOAT);
+            $lng = filter_var($request->query('lng'), FILTER_VALIDATE_FLOAT);
+            if ($lat !== false && $lng !== false && $lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180) {
+                $query->withinRadius($lat, $lng, $radius);
+            }
         }
 
         $items = $query

@@ -82,6 +82,48 @@
         </section>
     </div>
 
+    {{-- Top Lost Locations (GIS Hotspot Stats) --}}
+    <section class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Statistik Lokasi Paling Sering Mengalami Kehilangan</h2>
+                <p class="text-xs text-slate-500">
+                    {{ $mappedItemsCount }} dari {{ $stats['total_items'] }} laporan telah memiliki titik koordinat peta.
+                </p>
+            </div>
+            <a href="{{ route('admin.map.index') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                <x-icon name="map-pin" class="h-4 w-4" />
+                <span>Buka Peta &amp; Heatmap GIS</span>
+            </a>
+        </div>
+
+        @php
+            $maxLostLoc = max(1, $topLostLocations->max('lost_items_count') ?? 1);
+        @endphp
+
+        <div class="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            @forelse ($topLostLocations as $locStat)
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="truncate text-sm font-semibold text-slate-900">{{ $locStat['name'] }}</span>
+                        <span class="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
+                            {{ $locStat['lost_items_count'] }} hilang
+                        </span>
+                    </div>
+                    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div class="h-full rounded-full bg-red-600" style="width: {{ round(($locStat['lost_items_count'] / $maxLostLoc) * 100) }}%"></div>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+                        <span>Aktif dicari: {{ $locStat['active_lost_count'] }}</span>
+                        <span>Temuan di area: {{ $locStat['found_items_count'] }}</span>
+                    </div>
+                </div>
+            @empty
+                <p class="col-span-full py-4 text-center text-sm text-slate-500">Belum ada data statistik lokasi.</p>
+            @endforelse
+        </div>
+    </section>
+
     {{-- Recent Activity --}}
     <section class="mt-6 rounded-xl border border-slate-200 bg-white shadow-xs">
         <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">

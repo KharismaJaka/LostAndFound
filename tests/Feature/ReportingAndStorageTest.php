@@ -22,6 +22,9 @@ test('user can report lost and found items with valid image upload', function ()
         'type' => 'lost',
         'category_id' => $category->id,
         'location_id' => $location->id,
+        'latitude' => -5.364920,
+        'longitude' => 105.243180,
+        'location_detail' => 'Ruang baca lantai 2',
         'name' => 'Dompet Hilang',
         'description' => 'Dompet warna hitam tertinggal di ruang kelas.',
         'event_date' => now()->toDateString(),
@@ -33,12 +36,16 @@ test('user can report lost and found items with valid image upload', function ()
     expect($lostItem->type)->toBe(ItemType::Lost)
         ->and($lostItem->verification_status)->toBe(VerificationStatus::Pending)
         ->and($lostItem->lifecycle_status)->toBe(ItemLifecycleStatus::Searching)
+        ->and((float) $lostItem->latitude)->toBe(-5.36492)
+        ->and((float) $lostItem->longitude)->toBe(105.24318)
         ->and($lostItem->images)->toHaveCount(1);
 
     $this->actingAs($user)->post(route('user.reports.store'), [
         'type' => 'found',
         'category_id' => $category->id,
         'location_id' => $location->id,
+        'latitude' => -5.365410,
+        'longitude' => 105.242795,
         'name' => 'Jam Tangan Temuan',
         'description' => 'Jam tangan ditemukan di meja kantin kampus.',
         'event_date' => now()->toDateString(),
@@ -57,12 +64,14 @@ test('invalid input and invalid uploaded file types are rejected', function () {
     $this->actingAs($user)->post(route('user.reports.store'), [
         'type' => 'invalid_type',
         'name' => '',
-    ])->assertSessionHasErrors(['type', 'name', 'category_id', 'location_id', 'description', 'event_date']);
+    ])->assertSessionHasErrors(['type', 'name', 'category_id', 'location_id', 'latitude', 'longitude', 'description', 'event_date']);
 
     $this->actingAs($user)->post(route('user.reports.store'), [
         'type' => 'lost',
         'category_id' => $category->id,
         'location_id' => $location->id,
+        'latitude' => -5.364500,
+        'longitude' => 105.243400,
         'name' => 'Test File Buruk',
         'description' => 'Deskripsi barang minimal sepuluh karakter.',
         'event_date' => now()->toDateString(),

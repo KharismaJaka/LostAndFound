@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemCatalogController;
+use App\Http\Controllers\MapController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Satpam\ActivityController as SatpamActivityController;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/items', [ItemCatalogController::class, 'index'])->name('items.index');
 Route::get('/items/{item}', [ItemCatalogController::class, 'show'])->name('items.show');
+Route::get('/map', [MapController::class, 'index'])->name('map.index');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -130,5 +132,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/monitoring/logs', [AdminMonitoringController::class, 'activityLogs'])->name('monitoring.logs');
         Route::get('/monitoring/reports', [AdminMonitoringController::class, 'reports'])->name('monitoring.reports');
         Route::get('/monitoring/reports/export', [AdminMonitoringController::class, 'exportCsv'])->name('monitoring.export');
+        Route::get('/map', [AdminMonitoringController::class, 'map'])->name('map.index');
+        Route::get('/map/geojson', [AdminMonitoringController::class, 'mapGeoJson'])->name('map.geojson');
     });
 });

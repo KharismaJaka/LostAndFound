@@ -68,6 +68,12 @@
                     </div>
                 @endif
             </section>
+
+            <x-map-readonly
+                :item="$claim->item"
+                :compare-item="$claim->lostItem"
+                title="Perbandingan Titik Lokasi Penemuan &amp; Laporan Kehilangan"
+            />
         </div>
 
         <aside class="space-y-6 lg:col-span-5">
@@ -140,3 +146,9 @@
         </aside>
     </div>
 @endsection
+
+@if ($claim->item->hasCoordinates() || $claim->lostItem?->hasCoordinates())
+    @push('scripts')
+        @vite(['resources/js/gis.js'])
+    @endpush
+@endif

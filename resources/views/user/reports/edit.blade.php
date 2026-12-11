@@ -54,6 +54,13 @@
                 </div>
             </div>
 
+            <x-map-picker
+                :latitude="$item->latitude"
+                :longitude="$item->longitude"
+                :location-detail="$item->location_detail"
+                :required="$item->hasCoordinates()"
+            />
+
             <div>
                 <label for="event_date" class="block text-sm font-medium text-slate-700">Tanggal Kejadian <span class="text-red-600">*</span></label>
                 <input id="event_date" type="date" name="event_date" max="{{ now()->toDateString() }}" value="{{ old('event_date', $item->event_date->toDateString()) }}" required class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm sm:max-w-xs">
@@ -99,3 +106,7 @@
         </form>
     </div>
 @endsection
+
+@push('scripts')
+    @vite(['resources/js/gis.js'])
+@endpush

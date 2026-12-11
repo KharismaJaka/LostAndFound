@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard') — Lost &amp; Found Kampus</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body class="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
 @php
@@ -127,5 +128,6 @@
         </main>
     </div>
 </div>
+@stack('scripts')
 </body>
 </html>

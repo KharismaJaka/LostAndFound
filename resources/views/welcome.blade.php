@@ -36,6 +36,13 @@
                             <x-icon name="archive" class="h-5 w-5" />
                             <span>Lapor Penemuan</span>
                         </a>
+                        <a
+                            href="{{ route('map.index') }}"
+                            class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+                        >
+                            <x-icon name="map-pin" class="h-5 w-5" />
+                            <span>Peta Sebaran WebGIS</span>
+                        </a>
                     </div>
 
                     {{-- Working Search Form --}}

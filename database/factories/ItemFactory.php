@@ -27,6 +27,9 @@ class ItemFactory extends Factory
             'user_id' => User::factory(),
             'category_id' => Category::factory(),
             'location_id' => Location::factory(),
+            'latitude' => round(-5.3645 + (fake()->numberBetween(-220, 220) / 100000), 6),
+            'longitude' => round(105.2434 + (fake()->numberBetween(-220, 220) / 100000), 6),
+            'location_detail' => fake()->optional(0.7)->sentence(5),
             'type' => ItemType::Lost,
             'name' => fake()->words(3, true),
             'description' => fake()->paragraph(),
@@ -34,6 +37,15 @@ class ItemFactory extends Factory
             'verification_status' => VerificationStatus::Pending,
             'lifecycle_status' => ItemLifecycleStatus::Searching,
         ];
+    }
+
+    public function withoutCoordinates(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'latitude' => null,
+            'longitude' => null,
+            'location_detail' => null,
+        ]);
     }
 
     public function lost(): static

@@ -18,6 +18,7 @@ Sistem informasi pengelolaan barang hilang dan barang temuan di lingkungan kampu
 - **Autentikasi API**: Laravel Sanctum (`laravel/sanctum ^4.5`)
 - **Database Utama**: PostgreSQL (`pgsql` / ekstensi `pdo_pgsql`)
 - **Frontend**: Laravel Blade, Tailwind CSS v4 (`@tailwindcss/vite`), Vite 8, Vanilla JavaScript
+- **WebGIS / Peta**: Leaflet.js (`leaflet ^1.9.4`), `leaflet.markercluster`, `leaflet.heat`, OpenStreetMap & Esri World Imagery
 - **Testing & Code Style**: Pest v5, Laravel Pint
 
 ---
@@ -161,6 +162,18 @@ Buka aplikasi di browser: <http://localhost:8000>
 - `handovers`, `notifications`, `activity_logs`, `personal_access_tokens`
 
 Detail lengkap tersedia di [docs/ERD.md](docs/ERD.md).
+
+---
+
+## Fitur Sistem Informasi Geografis (SIG / WebGIS)
+
+- **Interactive Map Point Picker**: Tersedia pada form pembuatan/edit laporan User dan temuan langsung Satpam, berpusat awal di kawasan Universitas Lampung (`-5.364500, 105.243400`). Mendukung klik sembarang titik bebas (tanpa snapping), marker draggable, switcher **OpenStreetMap** & **Citra Satelit**, **Gunakan Lokasi Saya (GPS)**, **Reset Titik**, serta kolom `location_detail`.
+- **Peta Persebaran WebGIS (`/map`)**: Marker merah (barang hilang) & hijau (barang temuan), marker clustering, popup detail + foto, filter kategori/area/status/rentang tanggal, serta pencarian radius Haversine (`25`, `50`, `100`, `250`, `500`, `1000` meter) menggunakan tipe kolom `DECIMAL(9,6)` PostgreSQL tanpa PostGIS.
+- **Integrasi 3 Role**:
+  - **User**: Menentukan & memperbarui titik lokasi laporan (perubahan titik pada laporan terverifikasi otomatis memicu verifikasi ulang Satpam; laporan lama tanpa koordinat tetap kompatibel).
+  - **Satpam**: Melihat peta lokasi kejadian saat verifikasi laporan serta perbandingan jarak antara titik temuan & laporan kehilangan tertaut saat review klaim.
+  - **Admin**: Melihat statistik area paling sering mengalami kehilangan pada dashboard serta halaman `/admin/map` dengan **Heatmap Hotspot**.
+- **REST API GeoJSON (`GET /api/map/items`)**: Menyajikan data spasial dalam format `FeatureCollection` standar RFC 7946 (`[longitude, latitude]`) dengan pembatasan akses sesuai policy.
 
 ---
 
